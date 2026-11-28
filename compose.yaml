@@ -4,6 +4,7 @@
 # serveur de développement de Vite, Keycloak en start-dev, base sans volume, HTTP sans certificat).
 # Aucun secret ici : copier .env.example en .env et le remplir.
 # Lot 15 : images fixées par tag précis et empreinte (sha256). Dependabot propose les mises à jour.
+# Lot 16a : l'API se connecte avec un compte limite (traceability_api), cree par db-init (023 et 024) ; sa reste le compte d'administration.
 name: traceability
 
 services:
@@ -31,6 +32,9 @@ services:
         condition: service_healthy
     environment:
       SQLCMDPASSWORD: ${MSSQL_SA_PASSWORD}
+      # Lot 16a : le script 023 lit le mot de passe du compte de l'API dans cette variable (sqlcmd la
+      # remplace dans le script), il n'apparait jamais sur une ligne de commande.
+      API_DB_PASSWORD: ${API_DB_PASSWORD:?Renseigner API_DB_PASSWORD dans .env}
     volumes:
       - ./database:/database:ro
       - ./docker/db-init.sh:/docker/db-init.sh:ro
@@ -77,7 +81,8 @@ services:
     environment:
       # Development : Swagger, CORS pour l'interface, Keycloak lu en HTTP.
       ASPNETCORE_ENVIRONMENT: Development
-      ConnectionStrings__Default: Server=sql,1433;Database=TraceabilityDev;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True
+      # Lot 16a : compte limite (execute les procedures, rien d'autre), cree par db-init.
+      ConnectionStrings__Default: Server=sql,1433;Database=TraceabilityDev;User Id=traceability_api;Password=${API_DB_PASSWORD};TrustServerCertificate=True
       Authentication__Authority: http://keycloak:8080/realms/traceability
       Authentication__Audience: traceability-api
     ports:
