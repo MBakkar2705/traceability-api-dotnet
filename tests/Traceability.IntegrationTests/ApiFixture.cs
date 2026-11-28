@@ -28,7 +28,7 @@ public sealed class ApiFixture : IAsyncLifetime
                 $"The API under test would use the database '{catalog}', not '{TestDatabase.Name}'. No test is run.");
         }
 
-        await TestDatabase.CleanAsync(Factory.TestConnectionString);
+        await TestDatabase.CleanAsync(Factory.TestAdminConnectionString);
 
         Client = Factory.CreateClient(new WebApplicationFactoryClientOptions
         {

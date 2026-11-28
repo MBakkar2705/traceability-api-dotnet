@@ -10,7 +10,11 @@ namespace Traceability.IntegrationTests;
 [Collection(ApiCollection.Name)]
 public class DataErrorTests(ApiFixture api)
 {
-    private string ConnectionString => api.Factory.TestConnectionString;
+    // Direct SQL (the INSERT) needs rights the limited account does not have.
+    private string AdminConnectionString => api.Factory.TestAdminConnectionString;
+
+    // The procedure call uses the connection the API itself uses (the limited account in CI).
+    private string ApiConnectionString => api.Factory.TestConnectionString;
 
     // The unique-key error, with its real SQL Server message, goes through the translator.
     [Fact]
@@ -19,10 +23,10 @@ public class DataErrorTests(ApiFixture api)
         // The code is generated here (letters and digits only), so it is safe inside the SQL text.
         var code = TestData.NewCode();
         var insert = $"INSERT INTO trace.Farm (Code, Name, Region) VALUES (N'{code}', N'Test farm', N'Region A');";
-        await TestDatabase.ExecuteAsync(ConnectionString, insert);
+        await TestDatabase.ExecuteAsync(AdminConnectionString, insert);
 
         var exception = await Assert.ThrowsAsync<SqlException>(
-            () => TestDatabase.ExecuteAsync(ConnectionString, insert));
+            () => TestDatabase.ExecuteAsync(AdminConnectionString, insert));
 
         Assert.Equal(2627, exception.Number);
         Assert.Contains("UQ_Farm_Code", exception.Message);
@@ -36,7 +40,7 @@ public class DataErrorTests(ApiFixture api)
     [Fact]
     public async Task A_null_name_raises_the_not_null_error()
     {
-        var db = new TraceabilityDb(ConnectionString);
+        var db = new TraceabilityDb(ApiConnectionString);
 
         var exception = await Assert.ThrowsAsync<SqlException>(
             () => db.CreateFarmAsync(TestData.NewCode(), null, "Region A"));

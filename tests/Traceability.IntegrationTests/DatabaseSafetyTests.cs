@@ -23,7 +23,7 @@ public class DatabaseSafetyTests(ApiFixture api)
     [Fact]
     public async Task The_check_refuses_a_database_that_is_not_the_test_database()
     {
-        var otherDatabase = new SqlConnectionStringBuilder(api.Factory.TestConnectionString)
+        var otherDatabase = new SqlConnectionStringBuilder(api.Factory.TestAdminConnectionString)
         {
             InitialCatalog = "master",
         }.ConnectionString;
@@ -39,7 +39,7 @@ public class DatabaseSafetyTests(ApiFixture api)
     [Fact]
     public async Task The_cleaning_empties_the_seven_tables()
     {
-        var connectionString = api.Factory.TestConnectionString;
+        var connectionString = api.Factory.TestAdminConnectionString;
         await TestDatabase.ExecuteAsync(connectionString,
             "INSERT INTO trace.Farm (Code, Name, Region) VALUES (N'ZX-CLEAN', N'Cleaning test', N'Region A');");
         await TestDatabase.ExecuteAsync(connectionString,
