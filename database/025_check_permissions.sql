@@ -4,8 +4,8 @@
   traceability_api (EXECUTE AS USER, created by 024) and tries 9 things: 2 that must be accepted
   (a read procedure, and a write procedure that adds a batch and its first movement to the journal)
   and 7 that must be refused (a direct SELECT and INSERT on a table, a direct UPDATE and DELETE on
-  the tables of the journal, creating a table). Tests 1 to 9 are the scenarios 1 to 9 of
-  docs/recette.md, group D01-DROITS.
+  the tables of the journal, creating a table). Their results are recorded in
+  docs/verification.md, section 29.
 
   - Run it connected as a sysadmin (EXECUTE AS needs it): sa, or your Windows account in SSMS.
   - Run 001, 002, 004, 005, 011, 017 and 024 first, with the same DbName.

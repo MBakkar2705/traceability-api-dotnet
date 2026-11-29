@@ -171,7 +171,7 @@ Les procédures stockées garantiront (voir les règles dans [fonctionnel.md](fo
 - Les règles des corrections (`ReplaceMovement`, `CancelMovement`) : quantité entre les étapes voisines, dernier mouvement seulement pour l'annulation, jamais la réception, annulation définitive, valeurs identiques refusées ; et la mise à jour du statut et de la quantité du lot.
 - Les règles de la correction de la fiche (`CorrectBatch`) : ferme existante, code libre (ni code actuel d'un autre lot, ni ancien code d'un autre lot), jour de récolte pas après le jour de la réception (aussi à la création d'un lot et quand on déplace la réception), valeurs identiques refusées ; le lot et la ligne de correction dans la même transaction.
 
-Le journal `Movement` n'est jamais modifié : les procédures n'ont pas de `UPDATE` ni de `DELETE` dessus (les corrections vont dans `MovementCorrection`). `BatchCorrection` n'est jamais modifiée non plus : les procédures n'y font qu'un `INSERT`. Les droits d'accès à la table seront restreints plus tard.
+Le journal `Movement` n'est jamais modifié : les procédures n'ont pas de `UPDATE` ni de `DELETE` dessus (les corrections vont dans `MovementCorrection`). `BatchCorrection` n'est jamais modifiée non plus : les procédures n'y font qu'un `INSERT`. Depuis le lot 16a, le compte de l'API n'a aucun droit direct sur les tables et un refus explicite de `UPDATE` et `DELETE` sur ces trois tables de journal ; un administrateur du serveur n'est pas limité (voir l'[ADR 0020](adr/0020-compte-limite-pour-l-api.md)).
 
 ## 5. Limites connues
 

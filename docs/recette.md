@@ -168,7 +168,7 @@ WHERE b.BatchCode = @code
 ORDER BY c.CorrectionId;
 ```
 
-**Ce que ce groupe ne prouve pas** : qu'une personne qui a les droits sur la base ne pourrait pas modifier la table par un accès direct. Rien dans le journal ne se modifie par l'API (aucune route `PUT`, `DELETE` ni `PATCH`) ni par les procédures, mais les droits d'accès à la table seront restreints plus tard (voir [modele-de-donnees.md](modele-de-donnees.md)). La colonne d'auteur ne signalerait pas un tel accès.
+**Ce que ce groupe ne prouve pas** : qu'une personne qui a les droits sur la base ne pourrait pas modifier la table par un accès direct. Rien dans le journal ne se modifie par l'API (aucune route `PUT`, `DELETE` ni `PATCH`) ni par les procédures, mais le compte de l'API n'a aucun droit direct sur la table depuis le lot 16a (voir [verification.md](verification.md), section 29) ; un administrateur n'est pas limité par ces droits. La colonne d'auteur ne signalerait pas un tel accès.
 
 ## 10. R04-FIN : la fin de parcours (règle 4)
 

@@ -11,7 +11,7 @@
 
   - The user is linked to the login traceability_api when it exists (023: Docker Compose stack and
     CI). Otherwise it is created WITHOUT LOGIN: nobody can connect with it, it is only used to try the
-    rights with EXECUTE AS (025, docs/recette.md group D01-DROITS), for example on a local instance.
+    rights with EXECUTE AS (025, docs/verification.md section 29), for example on a local instance.
     A user created WITHOUT LOGIN is not linked later: create the login first.
   - A sysadmin (like sa) is not limited by any of this: the rights protect against the API and against
     the other accounts, not against an administrator (docs/verification.md, section 29).

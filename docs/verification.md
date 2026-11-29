@@ -2317,3 +2317,76 @@ docker compose ps -a
 `dotnet format` doit rendre le code 0 et `git status` rester vide. `docker buildx imagetools inspect` donne l'empreinte à comparer avec celle de `compose.yaml` (même commande pour chaque image). Pour l'utilisateur du conteneur `web`, lancer `whoami` dans ce conteneur. Dans GitHub : Settings, Advanced Security (Q5), Actions (le workflow « CodeQL ») et Security and quality, Code scanning (les alertes).
 
 Pour retrouver les exécutions de la CI : Actions, champ de recherche (`branch:main` ou le nom d'une branche). Pour le passage de Dependabot : Insights, Dependency graph, onglet Dependabot, « Recent update jobs » de chaque fichier.
+
+## 29. Lot 16a : un compte limité pour l'API
+
+Écrit le 2026-11-28, après les essais, sur les commits `c3751bb`, `fc25413` et `501ac01` de la branche du lot 16a, et le commit de documentation qui les suit. Tous les essais datent du 2026-11-28, sur un PC Windows avec Docker Desktop et un SQL Server local 17.0 qui n'accepte que l'authentification Windows. Les exécutions de la CI du dernier commit, de la pull request et de `main` sont ajoutées par la pull request de suivi `docs/lot-16a-ci`. Tout ce qui figure en 29.2 a été vu ; ce qui ne l'a pas été est en 29.3.
+
+### 29.1 Ce qui est fait
+
+- **Un compte SQL limité pour l'API** : `database/023_create_api_login.sql` crée le login `traceability_api` (authentification SQL, mot de passe lu dans la variable `API_DB_PASSWORD`) ; `database/024_create_api_user.sql` crée l'utilisateur de base, le rôle `trace_api` et les droits : `GRANT EXECUTE ON SCHEMA::trace` (les 13 procédures stockées, et celles qui seront ajoutées au schéma) et `DENY UPDATE, DELETE` sur les trois tables de journal (`Movement`, `MovementCorrection`, `BatchCorrection`). Les procédures écrivent avec les droits de leur propriétaire (chaînage de propriété) : le compte n'a aucun droit direct sur les tables.
+- **Des garde-fous dans 023** : refus d'une instance qui n'accepte que l'authentification Windows, refus d'un mot de passe de moins de 12 caractères ou qui commence par `$` (variable non remplacée), avec le message « API_DB_PASSWORD is not set or is shorter than 12 characters. The login was not created. » (erreur 50000).
+- **Un script de contrôle, `database/025_check_permissions.sql`** : 9 vérifications sous `EXECUTE AS USER` (`ListFarms` et une procédure d'écriture acceptées, puis refus de `SELECT` et `INSERT` sur `Farm`, `UPDATE` et `DELETE` sur `Movement`, `UPDATE` sur `MovementCorrection`, `DELETE` sur `BatchCorrection`, `CREATE TABLE`). Il ne laisse aucune donnée de test dans la base (R3).
+- **La pile Docker Compose** : `API_DB_PASSWORD` est une quatrième variable de `.env` (`.env.example`, `compose.yaml` avec `${API_DB_PASSWORD:?…}`) ; `docker/db-init.sh` rejoue 023 et 024 à chaque lancement ; l'API se connecte avec `traceability_api` et non plus avec `sa`.
+- **La CI** : un mot de passe jetable est tiré à chaque exécution (`Aa1` suivi de 24 caractères hexadécimaux), masqué par `::add-mask::` et transmis aux étapes suivantes par `GITHUB_ENV` ; aucun nouveau secret GitHub. Les étapes de `ci.yml` créent le login et l'utilisateur (023, 024) et exécutent 025 avant la construction. Les tests d'intégration tournent avec le compte limité (`ConnectionStrings__Test`) ; les accès SQL directs des tests (nettoyage, insertions de préparation) passent par `ConnectionStrings__TestAdmin`, qui vaut `sa` en CI. Quand `TestAdmin` n'est pas définie, les tests utilisent `Test` : le poste local est inchangé (changement de `ci.yml` autorisé nommément pour ce lot).
+- **Limite assumée** : un administrateur du serveur (`sysadmin`, dont `sa`) n'est pas restreint. La trace de ses actes relève du lot 16b (audit SQL Server).
+
+### 29.2 Liste de contrôle
+
+| N° | Point | Résultat |
+|---|---|---|
+| R1 | 023 sur l'instance locale (Windows seulement) | Refusé, comme prévu : l'instance n'accepte que l'authentification Windows, aucun login n'est créé. Les droits se vérifient donc sur cette instance avec un utilisateur `WITHOUT LOGIN` et `EXECUTE AS USER`. |
+| R2 | 024 rejouable | Rejoué plusieurs fois sur la même base sans erreur. |
+| R3 | 025 sur plusieurs bases | 9 vérifications sur 9 sur `TraceabilityTest` (69 fermes), `TraceabilityDev` (200 fermes) et `TraceabilityAcceptance` (3 fermes). Aucune ligne `ZX-D01%` laissée dans les bases. |
+| R4 | Erreur 3930 pendant la mise au point de 025 | Vue une fois (transaction condamnée). Corrigée en annulant la transaction avant `REVERT` dans le bloc `CATCH`. La cause exacte n'est pas établie. |
+| R5 | Les tests `UPDATE` de 025 | `SET col = col` lit la colonne : le refus obtenu aurait pu venir du `SELECT`. Les tests utilisent des valeurs constantes, de sorte que seul le droit `UPDATE` est éprouvé. |
+| R6 | Premier lancement de la pile avec `docker compose up -d --build` | `sql` s'est arrêté (code 1, « SQLPAL fatal error », « Failed to load LSA », 168,6 s), comme au lot 15 (Q2). Docker Desktop disposait de 4 processeurs et de 4 107 407 360 octets de mémoire. Après `docker compose down`, `docker compose up -d sql` (sain au bout d'environ 1 min) puis `docker compose up -d` : `db-init` terminé (code 0, 27,6 s), `keycloak-init` terminé (code 0, 226,9 s), `api` et `web` démarrés. Cause de l'arrêt de `sql` inconnue. |
+| R7 | L'interface et l'API avec le compte limité | L'interface affiche les 20 lots sur 2 pages. Le rechargement de la page (F5) déconnecte, comme prévu (ADR 0014). |
+| R8 | Quel compte l'API utilise-t-elle ? | Une requête sur les sessions ouvertes de SQL Server donne une session pour `NT AUTHORITY\SYSTEM`, une pour `sa` (celle de la requête) et une pour `traceability_api` : l'API est connectée avec le compte limité. |
+| R9 | 025 sur la base de la pile | 9 vérifications sur 9, lancées depuis le conteneur `db-init`, sur la base de la pile (2 fermes). |
+| R10 | Connexion réelle avec `traceability_api` | `EXEC trace.ListFarms @PageNumber = 1, @PageSize = 10` retourne les deux fermes. Sans paramètres, la procédure répond qu'elle attend `@PageNumber` : erreur de l'appel, pas de droits. Un accès direct à une table est refusé (erreur 229). |
+| R11 | Audit SQL Server (faisabilité) | Dans le conteneur (`2025-CU10-ubuntu-24.04`), un audit de serveur vers fichier et une spécification d'audit de base fonctionnent. Les actes de `sa` sont enregistrés (son `UPDATE` sur `Movement` : `succeeded` 1), ainsi que l'`EXECUTE` des procédures avec leurs lectures internes et les tentatives refusées (`succeeded` 0). L'arrêt puis la suppression de l'audit laissent des lignes `AUSC` (« audit session changed ») au nom de `sa`. Audits supprimés ensuite (0 restant). Essai de faisabilité, hors livrable : l'audit est le lot 16b. |
+| R12 | Garde de 023 : mot de passe trop court | Refus avec l'erreur 50000 et le message de 29.1, code de sortie 1. |
+| R13 | Garde de 023 : valeur littérale `$(API_DB_PASSWORD)` | Même refus. La valeur fait 18 caractères : c'est la règle du `$` qui refuse, pas la longueur. Le cas d'une variable réellement absente n'est pas reproduit (29.3). |
+| R14 | `db-init` rejoué sur la pile déjà construite | « rien à faire » pour les données ; 023 : « Login traceability_api already exists. Nothing changed. » ; 024 : même sortie ; code 0. |
+| R15 | `compose.yaml` sans `API_DB_PASSWORD` | `docker compose` refuse : « required variable API_DB_PASSWORD is missing a value: Renseigner API_DB_PASSWORD dans .env », sur le service `db-init`, code 1. Essai avec un fichier `--env-file` temporaire (valeurs factices), supprimé ensuite. |
+| R16 | `dotnet test` en local | 375 tests réussis (118 unitaires, 257 d'intégration), 47,1 s, avec le repli de `TestAdmin` sur `Test` : le poste local est inchangé. |
+| R17 | CI du commit `501ac01` | Exécution n° 152 verte (push). Étapes « Generate a throwaway password for the API account », « Create the API login and user (023, 024) » et « Run 025 » vertes ; les tests tournent avec le compte limité. Image du runner : `ubuntu-24.04`, version 20261122.23.1 (Ubuntu 24.04.5 LTS), runner 2.338.2. |
+| R18 | Masquage du mot de passe jetable | Le mot de passe n'apparaît en clair dans aucun des journaux relevés : quatre étapes lues, valeur remplacée par `***`. |
+| R19 | Aucun jeton ni mot de passe dans les fichiers modifiés : recherche de `eyJ`, de `password` et de `secret` | Dans les lignes ajoutées par rapport à `origin/main` (18 fichiers, dont l'ADR 0020, pas encore suivi par git), 42 lignes contiennent `password` ou `secret`, dont cette ligne R19 : ce sont des noms de variables (`API_DB_PASSWORD`, `MSSQL_SA_PASSWORD`), des commentaires et des textes de documentation, sans aucune valeur ; le mot de passe de la CI est tiré à l'exécution par `openssl rand` et n'est écrit nulle part. Aucun texte de la forme `eyJ` suivi de dix caractères ou plus ; la seule ligne qui contient `eyJ` est cette ligne R19. Aucune commande `DROP` ni `TRUNCATE`. Les deux seuls `DELETE` exécutables sont dans `025` (tests de refus, avec `WHERE 1 = 0`) ; les autres occurrences de `DROP`, `TRUNCATE` ou `DELETE` sont des commentaires, du texte de documentation ou le `DENY UPDATE, DELETE` de `024`, et cette ligne R19. `.env` n'est pas suivi par git : seul `.env.example` l'est, avec `API_DB_PASSWORD=` vide. |
+
+### 29.3 Ce qui n'est pas essayé
+
+- **L'arrêt de `sql` au premier lancement** : deuxième occurrence (R6, Q2), cause inconnue.
+- **L'erreur 3930** : vue une fois (R4), cause inconnue.
+- **023 avec une variable réellement absente** : `docker compose run` ne la laisse pas absente (R13) ; seul le refus de la valeur littérale est vu.
+- **Une CI qui échoue sur un droit manquant** : 025 doit faire échouer l'étape (`-b`), mais aucun droit n'a été retiré pour le provoquer.
+- **L'audit** : `AUDIT_CHANGE_GROUP` (modification de la spécification d'audit) n'est pas essayé ; la suppression ou l'altération du fichier d'audit, son envoi hors du serveur et sa durée de conservation ne le sont pas non plus. Tout cela relève du lot 16b.
+- **La CI de la pull request et de `main`** : ajoutées par la pull request `docs/lot-16a-ci`.
+- **Hors de ce lot** : la pile sous Linux (lot 17), le mode de production, le changement du mot de passe du compte.
+
+### 29.4 Ce qui est prouvé
+
+- Le compte `traceability_api` exécute les procédures du schéma `trace` et rien d'autre : `SELECT`, `INSERT`, `UPDATE`, `DELETE` directs et `CREATE TABLE` sont refusés (R3, R9, R10).
+- Les tables de journal sont protégées par un refus explicite de `UPDATE` et `DELETE` (R3, R9).
+- L'API de la pile se connecte avec ce compte et l'interface fonctionne (R7, R8).
+- Les garde-fous de 023 refusent un mot de passe trop court ou non remplacé (R12, R13) ; 024 et `db-init` se rejouent sans effet (R2, R14) ; `docker compose` refuse un `.env` incomplet (R15).
+- Les 375 tests passent avec le compte limité en CI (R17) et avec le repli en local (R16) ; le mot de passe jetable est masqué dans les journaux lus (R18).
+- Un administrateur n'est pas limité : `sa` modifie `Movement` (R11). L'audit enregistre ses actes et la trace de l'arrêt de l'audit (R11), sans être livré dans ce lot.
+- Non prouvé : tout ce qui figure en 29.3.
+
+### 29.5 Rejouer la vérification
+
+Depuis la racine du dépôt, dans PowerShell. Un mot de passe n'est jamais collé dans un message.
+
+```
+docker compose up -d --build
+docker compose ps -a
+docker compose logs db-init
+docker compose run --rm -T db-init
+dotnet test Traceability.slnx
+```
+
+`db-init` doit se terminer avec le code 0, y compris rejoué. `docker compose` doit refuser de démarrer si `API_DB_PASSWORD` manque dans `.env`. Pour voir quel compte l'API utilise, interroger les sessions ouvertes de SQL Server (R8). Pour rejouer 025 : l'exécuter avec `sqlcmd -b` sur la base visée (SQL Server local : dans SSMS, sur `TraceabilityAcceptance`), les 9 vérifications doivent réussir. Pour la connexion réelle : `sqlcmd` avec `-U traceability_api` et la variable `SQLCMDPASSWORD`, puis `EXEC trace.ListFarms @PageNumber = 1, @PageSize = 10`.
+
+Dans GitHub : Actions, l'exécution du commit voulu, tâche `backend`, étapes « Generate a throwaway password for the API account », « Create the API login and user (023, 024) » et « Run 025 ».
