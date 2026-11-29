@@ -2320,7 +2320,7 @@ Pour retrouver les exécutions de la CI : Actions, champ de recherche (`branch:m
 
 ## 29. Lot 16a : un compte limité pour l'API
 
-Écrit le 2026-11-28, après les essais, sur les commits `c3751bb`, `fc25413` et `501ac01` de la branche du lot 16a, et le commit de documentation qui les suit. Tous les essais datent du 2026-11-28, sur un PC Windows avec Docker Desktop et un SQL Server local 17.0 qui n'accepte que l'authentification Windows. Les exécutions de la CI du dernier commit, de la pull request et de `main` sont ajoutées par la pull request de suivi `docs/lot-16a-ci`. Tout ce qui figure en 29.2 a été vu ; ce qui ne l'a pas été est en 29.3.
+Écrit le 2026-11-28, après les essais, sur les quatre commits de la branche `feature/lot-16a-droits` (`c3751bb`, `fc25413`, `501ac01`, `541f87f`), fusionnée par la pull request n° 51 (commit de fusion `bd4107f`). Tous les essais datent du 2026-11-28, sur un PC Windows avec Docker Desktop et un SQL Server local 17.0 qui n'accepte que l'authentification Windows. Les exécutions de la CI du dernier commit, de la pull request et de `main` sont en R20 à R22, ajoutées par la pull request de suivi `docs/lot-16a-ci`. Tout ce qui figure en 29.2 a été vu ; ce qui ne l'a pas été est en 29.3.
 
 ### 29.1 Ce qui est fait
 
@@ -2354,6 +2354,9 @@ Pour retrouver les exécutions de la CI : Actions, champ de recherche (`branch:m
 | R17 | CI du commit `501ac01` | Exécution n° 152 verte (push). Étapes « Generate a throwaway password for the API account », « Create the API login and user (023, 024) » et « Run 025 » vertes ; les tests tournent avec le compte limité. Image du runner : `ubuntu-24.04`, version 20261122.23.1 (Ubuntu 24.04.5 LTS), runner 2.338.2. |
 | R18 | Masquage du mot de passe jetable | Le mot de passe n'apparaît en clair dans aucun des journaux relevés : quatre étapes lues, valeur remplacée par `***`. |
 | R19 | Aucun jeton ni mot de passe dans les fichiers modifiés : recherche de `eyJ`, de `password` et de `secret` | Dans les lignes ajoutées par rapport à `origin/main` (18 fichiers, dont l'ADR 0020, pas encore suivi par git), 42 lignes contiennent `password` ou `secret`, dont cette ligne R19 : ce sont des noms de variables (`API_DB_PASSWORD`, `MSSQL_SA_PASSWORD`), des commentaires et des textes de documentation, sans aucune valeur ; le mot de passe de la CI est tiré à l'exécution par `openssl rand` et n'est écrit nulle part. Aucun texte de la forme `eyJ` suivi de dix caractères ou plus ; la seule ligne qui contient `eyJ` est cette ligne R19. Aucune commande `DROP` ni `TRUNCATE`. Les deux seuls `DELETE` exécutables sont dans `025` (tests de refus, avec `WHERE 1 = 0`) ; les autres occurrences de `DROP`, `TRUNCATE` ou `DELETE` sont des commentaires, du texte de documentation ou le `DENY UPDATE, DELETE` de `024`, et cette ligne R19. `.env` n'est pas suivi par git : seul `.env.example` l'est, avec `API_DB_PASSWORD=` vide. |
+| R20 | CI de la branche, commit `541f87f` | Exécution n° 153 (push), verte, 1 min 2 s : `backend` 1 min, `frontend` 33 s, `docker` 25 s. |
+| R21 | CI de la pull request n° 51 | Exécution n° 154, verte, 1 min 11 s. 10 contrôles verts, dont `backend`, `docker` et `frontend`, requis, en push et en pull request (`backend` 1 min dans les deux cas, `docker` 24 s et 25 s, `frontend` 28 s et 33 s). CodeQL n° 14, vert, 1 min 17 s, « No new alerts in code changed by this pull request ». Aucun conflit avec la branche de base. |
+| R22 | CI de `main` après la fusion | Commit de fusion `bd4107f` (pull request n° 51, « merge commit »). Exécution n° 155, verte, 1 min 2 s. CodeQL n° 15, vert, 1 min 41 s (actions 40 s, C# 1 min 37 s, JavaScript/TypeScript 55 s). La branche de la pull request a été supprimée après la fusion. |
 
 ### 29.3 Ce qui n'est pas essayé
 
@@ -2362,7 +2365,6 @@ Pour retrouver les exécutions de la CI : Actions, champ de recherche (`branch:m
 - **023 avec une variable réellement absente** : `docker compose run` ne la laisse pas absente (R13) ; seul le refus de la valeur littérale est vu.
 - **Une CI qui échoue sur un droit manquant** : 025 doit faire échouer l'étape (`-b`), mais aucun droit n'a été retiré pour le provoquer.
 - **L'audit** : `AUDIT_CHANGE_GROUP` (modification de la spécification d'audit) n'est pas essayé ; la suppression ou l'altération du fichier d'audit, son envoi hors du serveur et sa durée de conservation ne le sont pas non plus. Tout cela relève du lot 16b.
-- **La CI de la pull request et de `main`** : ajoutées par la pull request `docs/lot-16a-ci`.
 - **Hors de ce lot** : la pile sous Linux (lot 17), le mode de production, le changement du mot de passe du compte.
 
 ### 29.4 Ce qui est prouvé
@@ -2371,7 +2373,8 @@ Pour retrouver les exécutions de la CI : Actions, champ de recherche (`branch:m
 - Les tables de journal sont protégées par un refus explicite de `UPDATE` et `DELETE` (R3, R9).
 - L'API de la pile se connecte avec ce compte et l'interface fonctionne (R7, R8).
 - Les garde-fous de 023 refusent un mot de passe trop court ou non remplacé (R12, R13) ; 024 et `db-init` se rejouent sans effet (R2, R14) ; `docker compose` refuse un `.env` incomplet (R15).
-- Les 375 tests passent avec le compte limité en CI (R17) et avec le repli en local (R16) ; le mot de passe jetable est masqué dans les journaux lus (R18).
+- Les 375 tests passent avec le compte limité en CI (R17, R20) et avec le repli en local (R16) ; le mot de passe jetable est masqué dans les journaux lus (R18).
+- La CI passe sur la branche, la pull request et `main` (R20 à R22).
 - Un administrateur n'est pas limité : `sa` modifie `Movement` (R11). L'audit enregistre ses actes et la trace de l'arrêt de l'audit (R11), sans être livré dans ce lot.
 - Non prouvé : tout ce qui figure en 29.3.
 
