@@ -3,7 +3,8 @@ name: CI
 # Lot 6: continuous integration. Three independent jobs:
 #   backend  - builds TraceabilityTest from the SQL scripts in a throwaway SQL Server
 #              container (SQL authentication), replays the stored procedure test scripts
-#              006 and 012 (lot 9), then runs the C# tests.
+#              006 and 012 (lot 9), creates the limited API account and checks its rights
+#              (023 to 025, lot 16a), then runs the C# tests with the API connected to it.
 #   frontend - lint, build and tests of the web interface.
 #   docker   - builds the API image with the Dockerfile (lot 9). Nothing is published, no secret is used.
 # The runner is pinned to ubuntu-24.04 instead of ubuntu-latest (see docs/verification.md, section 14).
@@ -111,13 +112,49 @@ jobs:
         # Same as 006: the script raises an error when a test is not OK.
         run: sqlcmd -C -S localhost,1433 -U sa -b -i database/012_check_list_procedures.sql
 
+      - name: Generate a throwaway password for the API account
+        run: |
+          # Different at every run, never stored: the account lives as long as this job's SQL Server container.
+          # "Aa1" gives upper case, lower case and a digit; the rest is hexadecimal (no symbol).
+          password="Aa1$(openssl rand -hex 12)"
+          echo "::add-mask::$password"
+          echo "API_DB_PASSWORD=$password" >> "$GITHUB_ENV"
+
+      - name: Create the API login and user (023, 024)
+        env:
+          # Same variable as in "Wait for SQL Server": only the steps that call sqlcmd receive it.
+          SQLCMDPASSWORD: ${{ secrets.MSSQL_SA_PASSWORD }}
+        run: |
+          # sqlcmd replaces $(API_DB_PASSWORD) from the environment variable: no password on a command line.
+          sqlcmd -C -S localhost,1433 -U sa -b -i database/023_create_api_login.sql
+          # 024 and 025 run on a temporary copy: only the :setvar line changes, like the build step.
+          for f in 024_create_api_user 025_check_permissions; do
+            sed 's/^:setvar DbName .*/:setvar DbName TraceabilityTest/' "database/$f.sql" > "$RUNNER_TEMP/db/$f.sql"
+            if ! grep -q '^:setvar DbName TraceabilityTest' "$RUNNER_TEMP/db/$f.sql"; then
+              echo "The :setvar DbName line was not replaced in $f.sql"
+              exit 1
+            fi
+          done
+          sqlcmd -C -S localhost,1433 -U sa -b -i "$RUNNER_TEMP/db/024_create_api_user.sql"
+
+      - name: Run 025 (permission checks of the API account)
+        env:
+          # Same variable as in "Wait for SQL Server": only the steps that call sqlcmd receive it.
+          SQLCMDPASSWORD: ${{ secrets.MSSQL_SA_PASSWORD }}
+        # 025 raises an error when a check is not OK, and -b makes sqlcmd fail on it.
+        run: sqlcmd -C -S localhost,1433 -U sa -b -i "$RUNNER_TEMP/db/025_check_permissions.sql"
+
       - name: Build
         run: dotnet build Traceability.slnx
 
       - name: Test
         env:
-          ConnectionStrings__Test: Server=localhost,1433;Database=TraceabilityTest;User Id=sa;Password=${{ secrets.MSSQL_SA_PASSWORD }};TrustServerCertificate=True
-        run: dotnet test Traceability.slnx --no-build
+          # Lot 16a: the direct SQL of the tests (cleaning, checks) uses sa.
+          ConnectionStrings__TestAdmin: Server=localhost,1433;Database=TraceabilityTest;User Id=sa;Password=${{ secrets.MSSQL_SA_PASSWORD }};TrustServerCertificate=True
+        run: |
+          # The API under test connects with the limited account.
+          export ConnectionStrings__Test="Server=localhost,1433;Database=TraceabilityTest;User Id=traceability_api;Password=${API_DB_PASSWORD};TrustServerCertificate=True"
+          dotnet test Traceability.slnx --no-build
 
   frontend:
     runs-on: ubuntu-24.04

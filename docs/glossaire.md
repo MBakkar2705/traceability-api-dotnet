@@ -70,7 +70,7 @@ Les termes techniques du projet, expliqués simplement, avec l'exemple de ce pro
 
 **Authentification Windows** : se connecter à SQL Server avec son compte Windows, sans mot de passe. Utilisée en local.
 
-**Authentification SQL** : se connecter à SQL Server avec un nom d'utilisateur et un mot de passe, au lieu du compte Windows. Ici : la CI se connecte avec l'utilisateur `sa` (le compte administrateur du conteneur) et le mot de passe du secret `MSSQL_SA_PASSWORD` ; le code C# ne change pas, seule la chaîne de connexion diffère.
+**Authentification SQL** : se connecter à SQL Server avec un nom d'utilisateur et un mot de passe, au lieu du compte Windows. Ici : l'API de la pile Docker Compose et de la CI se connecte avec le compte limité `traceability_api` (lot 16a) ; `sa` (le compte administrateur du conteneur, mot de passe du secret `MSSQL_SA_PASSWORD` pour la CI) ne sert qu'aux accès directs ; le code C# ne change pas, seule la chaîne de connexion diffère.
 
 **`THROW`** : lève une erreur avec un numéro et un message choisis, et arrête la procédure. Ici : `THROW 50301, ...` quand un mouvement saute une étape.
 
@@ -238,7 +238,15 @@ Les termes techniques du projet, expliqués simplement, avec l'exemple de ce pro
 
 **CodeQL (analyse de code)** : l'outil de GitHub qui lit le code source à la recherche de défauts de sécurité connus, par exemple une requête SQL construite avec une saisie. Il ne regarde pas les bibliothèques : c'est le travail de Dependabot. « Aucune alerte » veut dire que ses requêtes n'ont rien trouvé, pas que le code est sans faille. Ici : réglage par défaut, pour C#, JavaScript/TypeScript et les fichiers de la CI (lot 15).
 
-**Moindre privilège (utilisateur non administrateur dans un conteneur)** : un programme n'a que les droits dont il a besoin. Dans un conteneur, il tourne en administrateur par défaut : si une faille permet de le détourner, la personne qui s'en sert a ces droits. Ici : le conteneur de l'interface web tourne sous l'utilisateur `node` (lot 15), celui de l'API sous `app`.
+**Moindre privilège (utilisateur non administrateur dans un conteneur)** : un programme n'a que les droits dont il a besoin. Dans un conteneur, il tourne en administrateur par défaut : si une faille permet de le détourner, la personne qui s'en sert a ces droits. Ici : le conteneur de l'interface web tourne sous l'utilisateur `node` (lot 15), celui de l'API sous `app`. Même principe pour la base depuis le lot 16a : l'API se connecte avec `traceability_api`, qui ne peut qu'exécuter les procédures.
+
+**Login, utilisateur de base et rôle de base (SQL Server)** : un login est un compte de l'instance SQL Server, il permet de se connecter ; un utilisateur de base est ce compte dans une base précise, il porte les droits ; un rôle de base regroupe des droits donnés à plusieurs utilisateurs. Ici : le login `traceability_api` (script `023`), l'utilisateur du même nom et le rôle `trace_api` dans la base (`024`). Sur l'instance locale, qui n'accepte que l'authentification Windows, le login ne peut pas être créé : l'utilisateur est alors créé « sans login » (personne ne peut se connecter avec) et sert aux essais.
+
+**GRANT, DENY et chaînage de propriété** : `GRANT` donne un droit, `DENY` le refuse même si un autre droit l'accorde. Le chaînage de propriété fait qu'une procédure stockée accède aux tables avec les droits de son propriétaire : l'appelant n'a besoin que du droit de l'exécuter. Ici : `GRANT EXECUTE ON SCHEMA::trace` donne l'exécution des procédures, `DENY UPDATE, DELETE` protège les trois journaux, et le compte n'a aucun droit direct sur les tables.
+
+**`EXECUTE AS` (jouer un autre utilisateur)** : une commande de SQL Server qui exécute les instructions suivantes avec les droits d'un autre utilisateur, jusqu'à `REVERT`. Elle demande un administrateur. Ici : `025` joue `traceability_api` pour montrer ce qu'il peut et ne peut pas faire.
+
+**Administrateur du serveur (`sysadmin`)** : le rôle de SQL Server qu'aucun droit de base ne limite. Ici : `sa`. Les droits du lot 16a protègent contre l'API, pas contre lui ; la trace de ses actes est le lot 16b (audit SQL Server).
 
 **Double authentification (2FA) et codes de récupération** : en plus du mot de passe, un second élément : un code qui change toutes les 30 secondes dans une application sur le téléphone. Les codes de récupération sont des codes à usage unique, à garder à part du téléphone, qui servent si le téléphone est perdu. Ici : activée sur le compte GitHub (lot 15) ; c'est un réglage du compte, pas du dépôt.
 

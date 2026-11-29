@@ -8,6 +8,9 @@ namespace Traceability.IntegrationTests;
 /// <summary>
 /// Starts the real API in memory, connected to the test database (variable
 /// ConnectionStrings__Test), never to the development database.
+/// Lot 16a: in CI the API connects with the limited account, which can only run the stored
+/// procedures. The tests that send SQL directly (cleaning, checks) use a second connection string,
+/// ConnectionStrings__TestAdmin. When it is not set (development machine), it is the same as the first.
 /// </summary>
 public sealed class ApiFactory : WebApplicationFactory<Program>
 {
@@ -15,9 +18,13 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     {
         TestConnectionString = Environment.GetEnvironmentVariable("ConnectionStrings__Test")
             ?? throw new InvalidOperationException("The environment variable ConnectionStrings__Test is not set.");
+        TestAdminConnectionString = Environment.GetEnvironmentVariable("ConnectionStrings__TestAdmin")
+            ?? TestConnectionString;
     }
 
     public string TestConnectionString { get; }
+
+    public string TestAdminConnectionString { get; }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
