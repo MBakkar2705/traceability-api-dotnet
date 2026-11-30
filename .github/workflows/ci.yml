@@ -4,7 +4,8 @@ name: CI
 #   backend  - builds TraceabilityTest from the SQL scripts in a throwaway SQL Server
 #              container (SQL authentication), replays the stored procedure test scripts
 #              006 and 012 (lot 9), creates the limited API account and checks its rights
-#              (023 to 025, lot 16a), then runs the C# tests with the API connected to it.
+#              (023 to 025, lot 16a), creates the SQL Server audit and checks it (026 and 028,
+#              lot 16b), then runs the C# tests with the API connected to it.
 #   frontend - lint, build and tests of the web interface.
 #   docker   - builds the API image with the Dockerfile (lot 9). Nothing is published, no secret is used.
 # The runner is pinned to ubuntu-24.04 instead of ubuntu-latest (see docs/verification.md, section 14).
@@ -143,6 +144,34 @@ jobs:
           SQLCMDPASSWORD: ${{ secrets.MSSQL_SA_PASSWORD }}
         # 025 raises an error when a check is not OK, and -b makes sqlcmd fail on it.
         run: sqlcmd -C -S localhost,1433 -U sa -b -i "$RUNNER_TEMP/db/025_check_permissions.sql"
+
+      - name: Create the audit (026)
+        env:
+          # Same variable as in "Wait for SQL Server": only the steps that call sqlcmd receive it.
+          SQLCMDPASSWORD: ${{ secrets.MSSQL_SA_PASSWORD }}
+        run: |
+          # 026 and 028 run on a temporary copy: only the :setvar lines change, like the build step.
+          for f in 026_create_audit 028_check_audit; do
+            sed 's/^:setvar DbName .*/:setvar DbName TraceabilityTest/' "database/$f.sql" > "$RUNNER_TEMP/db/$f.sql"
+            if ! grep -q '^:setvar DbName TraceabilityTest' "$RUNNER_TEMP/db/$f.sql"; then
+              echo "The :setvar DbName line was not replaced in $f.sql"
+              exit 1
+            fi
+          done
+          # In CI, 028 removes the audit once it has read the results, so that the tests that follow do not fill it.
+          sed -i 's/^:setvar RemoveAudit .*/:setvar RemoveAudit YES/' "$RUNNER_TEMP/db/028_check_audit.sql"
+          if ! grep -q '^:setvar RemoveAudit YES' "$RUNNER_TEMP/db/028_check_audit.sql"; then
+            echo "The :setvar RemoveAudit line was not replaced in 028_check_audit.sql"
+            exit 1
+          fi
+          sqlcmd -C -S localhost,1433 -U sa -b -i "$RUNNER_TEMP/db/026_create_audit.sql"
+
+      - name: Run 028 (audit checks)
+        env:
+          # Same variable as in "Wait for SQL Server": only the steps that call sqlcmd receive it.
+          SQLCMDPASSWORD: ${{ secrets.MSSQL_SA_PASSWORD }}
+        # 028 raises an error when an act is not recorded, and -b makes sqlcmd fail on it.
+        run: sqlcmd -C -S localhost,1433 -U sa -b -i "$RUNNER_TEMP/db/028_check_audit.sql"
 
       - name: Build
         run: dotnet build Traceability.slnx
