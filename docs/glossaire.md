@@ -246,7 +246,13 @@ Les termes techniques du projet, expliqués simplement, avec l'exemple de ce pro
 
 **`EXECUTE AS` (jouer un autre utilisateur)** : une commande de SQL Server qui exécute les instructions suivantes avec les droits d'un autre utilisateur, jusqu'à `REVERT`. Elle demande un administrateur. Ici : `025` joue `traceability_api` pour montrer ce qu'il peut et ne peut pas faire.
 
-**Administrateur du serveur (`sysadmin`)** : le rôle de SQL Server qu'aucun droit de base ne limite. Ici : `sa`. Les droits du lot 16a protègent contre l'API, pas contre lui ; la trace de ses actes est le lot 16b (audit SQL Server).
+**Administrateur du serveur (`sysadmin`)** : le rôle de SQL Server qu'aucun droit de base ne limite. Ici : `sa`. Les droits du lot 16a protègent contre l'API, pas contre lui ; ses actes laissent une trace depuis le lot 16b (voir « SQL Server Audit »).
+
+**SQL Server Audit (audit de serveur et spécification d'audit)** : la fonction de SQL Server qui enregistre des événements dans un fichier. L'audit de serveur dit où l'écrire ; la spécification d'audit dit quels événements surveiller (des actes sur une table, des changements de droits ou de structure). Il enregistre, il n'empêche rien. Ici : `026` à `028` (lot 16b) ; en production, le fichier est écrit hors de portée de l'administrateur de la base.
+
+**Déclencheur (trigger)** : du code qu'SQL Server exécute automatiquement quand une table est modifiée ; il peut refuser la modification. Ici : essayé au lot 16b sur une base jetable : il bloque l'`UPDATE`, mais `sa` peut le désactiver (l'audit voit le geste). Non retenu.
+
+**Table ledger en ajout seul (`APPEND_ONLY`)** : une table dont SQL Server refuse de modifier ou de supprimer les lignes, même à un administrateur. Ici : essayée au lot 16b sur une base jetable : `sa` ne peut ni modifier ni supprimer une ligne, mais peut supprimer la base. Non retenue (une table existante ne se convertit pas).
 
 **Double authentification (2FA) et codes de récupération** : en plus du mot de passe, un second élément : un code qui change toutes les 30 secondes dans une application sur le téléphone. Les codes de récupération sont des codes à usage unique, à garder à part du téléphone, qui servent si le téléphone est perdu. Ici : activée sur le compte GitHub (lot 15) ; c'est un réglage du compte, pas du dépôt.
 

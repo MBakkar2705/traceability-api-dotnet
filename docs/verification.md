@@ -2393,3 +2393,85 @@ dotnet test Traceability.slnx
 `db-init` doit se terminer avec le code 0, y compris rejoué. `docker compose` doit refuser de démarrer si `API_DB_PASSWORD` manque dans `.env`. Pour voir quel compte l'API utilise, interroger les sessions ouvertes de SQL Server (R8). Pour rejouer 025 : l'exécuter avec `sqlcmd -b` sur la base visée (SQL Server local : dans SSMS, sur `TraceabilityAcceptance`), les 9 vérifications doivent réussir. Pour la connexion réelle : `sqlcmd` avec `-U traceability_api` et la variable `SQLCMDPASSWORD`, puis `EXEC trace.ListFarms @PageNumber = 1, @PageSize = 10`.
 
 Dans GitHub : Actions, l'exécution du commit voulu, tâche `backend`, étapes « Generate a throwaway password for the API account », « Create the API login and user (023, 024) » et « Run 025 ».
+
+## 30. Lot 16b : l'audit SQL Server
+
+Écrit le 2026-11-30, après les essais, sur les trois commits de la branche `feature/lot-16b-audit` (`49e2c1f`, `7c83577`, `f2904da`). Tous les essais datent du 2026-11-30, sur un PC Windows avec Docker Desktop (4 processeurs, 4 107 403 264 octets de mémoire), avec l'image `mssql/server:2025-CU10-ubuntu-24.04`. Les exécutions de la CI sont ajoutées par la pull request de suivi `docs/lot-16b-ci`. Tout ce qui figure en 30.2 a été vu ; ce qui ne l'a pas été est en 30.3.
+
+### 30.1 Ce qui est fait
+
+- **Un audit SQL Server vers un fichier** : `database/026_create_audit.sql` crée l'audit de serveur `TraceabilityAudit` (fichiers de 10 Mo dans `/var/opt/mssql/log/`, nombre de fichiers non plafonné, `ON_FAILURE = CONTINUE`), une spécification de serveur (changements d'audit, de rôles de serveur et de droits de serveur) et une spécification de base (`INSERT`, `UPDATE` et `DELETE` sur les trois journaux, pour `public`, et les changements d'utilisateurs, de droits, de rôles et d'objets de la base). Le script est rejouable : ce qui existe est gardé.
+- **Un script de lecture**, `database/027_read_audit.sql` : il lit les fichiers d'audit avec `sys.fn_get_audit_file` et affiche l'heure, le compte, l'action, le résultat, l'objet et le texte de l'instruction. Il ne fait que lire.
+- **Un script de contrôle**, `database/028_check_audit.sql` : il joue 11 actes, attend que le dernier apparaisse dans le fichier (30 secondes au plus), cherche chaque acte par le texte de son instruction et lève une erreur (`RAISERROR`) si l'un manque. Avec `RemoveAudit` sur `YES`, il supprime ensuite les objets d'audit de `026`. Les actes : 4 actes de `sa` sur les journaux (`UPDATE` sur chacune des trois tables, `DELETE`, tous avec `WHERE 1 = 0`), `CREATE USER`, `GRANT` et `REVOKE` sur un utilisateur de test, `CREATE TABLE` et `DROP TABLE` d'une table sonde, et un `UPDATE` et un `DELETE` refusés au compte `traceability_api` (`EXECUTE AS USER`).
+- **La pile Docker Compose** : `docker/db-init.sh` appelle `026` en dernier, après les données de démonstration, dans les deux cas (base neuve ou déjà remplie).
+- **La CI** : deux étapes de `ci.yml`, « Create the audit (026) » et « Run 028 (audit checks) », entre « Run 025 » et « Build ». Les copies temporaires de `026` et `028` portent `TraceabilityTest` ; `028` a `RemoveAudit` sur `YES`, de sorte que l'audit n'est pas actif pendant `dotnet test` (changement de `ci.yml` autorisé nommément pour ce lot).
+- **Les décisions** sont dans l'[ADR 0021](adr/0021-audit-sql-server.md), et une note datée de l'[ADR 0020](adr/0020-compte-limite-pour-l-api.md) reprend les raisons de l'écart des déclencheurs et du ledger au lot 16a.
+
+### 30.2 Liste de contrôle
+
+| N° | Point | Résultat |
+|---|---|---|
+| S1 | `026` sur la pile | Les trois objets sont créés du premier coup : audit, spécification de serveur, spécification de base. L'audit est `STARTED`, `ON_FAILURE` à `CONTINUE`, fichier dans `/var/opt/mssql/log/` ; les deux spécifications sont actives. |
+| S2 | `026` rejoué | « already exists. Nothing changed. » trois fois ; le fichier d'audit garde le même nom, rien n'est recréé. |
+| S3 | `027` | Première exécution : erreur 451, conflit de classement entre `sys.dm_audit_actions` (`SQL_Latin1_General_CP1_CI_AS`) et la fonction de lecture (`Latin1_General_CI_AS_KS_WS`). Corrigée par `COLLATE DATABASE_DEFAULT` sur la colonne de l'action et sur la jointure ; la deuxième exécution lit les lignes. |
+| S4 | Actes de `sa` sur les journaux, les droits et la structure | 12 lignes lues, toutes au nom de `sa` et acceptées (`succeeded` à 1) : les trois `UPDATE` et le `DELETE` (avec `WHERE 1 = 0`, donc sans ligne modifiée), `GRANT` et `REVOKE` sur `trace.Farm`, `ADD MEMBER` et `DROP MEMBER` du rôle `trace_api`, `CREATE` et `DROP` de la table sonde, chacun avec le texte de l'instruction. |
+| S5 | `CREATE USER` et `DROP USER` | Non enregistrés avec les groupes de la première version de `026`. Après l'ajout de `DATABASE_PRINCIPAL_CHANGE_GROUP`, les deux le sont. |
+| S6 | Arrêt, modification et suppression de l'audit par `sa` | Enregistrés avec le texte de l'instruction : l'arrêt de la spécification de base, le retrait du groupe `SCHEMA_OBJECT_CHANGE_GROUP`, la suppression de la spécification de base, l'arrêt de la spécification de serveur. La suppression de la spécification de serveur et celle de l'audit n'ont pas de ligne à elles : deux lignes `AUDIT SESSION CHANGED`, sans texte, que l'ordre et les heures rattachent à l'arrêt et à la suppression de l'audit (déduction, pas observation directe). Les lignes écrites avant restent lisibles après la suppression. |
+| S7 | `026` rejoué après la suppression | Les trois objets sont recréés (« created » trois fois), l'audit est `STARTED` dans un nouveau fichier (autre identifiant dans le nom). `027` lit les deux fichiers d'un coup (26 lignes). |
+| S8 | Gestes de serveur | `GRANT` et `REVOKE` de `VIEW SERVER STATE` à `traceability_api`, puis `ADD MEMBER` et `DROP MEMBER` du rôle de serveur `processadmin` : les quatre sont enregistrés. Les droits sont accordés puis retirés dans la même commande ; relu ensuite sur la pile, `traceability_api` n'a que `CONNECT SQL` et n'est dans aucun rôle de serveur. |
+| S9 | Écriture de l'API | Lot `ZX-AUDIT-01` créé par l'interface avec `writer-test` : une seule ligne nouvelle, `INSERT` accepté sur `trace.Movement` au nom de `traceability_api`, avec le texte de l'`INSERT` de la procédure (et non l'appel `EXEC`). Rien pour `trace.Batch`, qui n'est pas dans la liste des journaux. |
+| S10 | Ledger (base jetable `zx_probe`, table `APPEND_ONLY`) | `UPDATE` et `DELETE` par `sa` refusés, erreur 37359 pour chacun ; la ligne reste à `1, 1`. Le `DROP DATABASE` de `sa` sur cette base réussit sans erreur et la base n'est plus dans `sys.databases`. |
+| S11 | Déclencheur (même base jetable) | Le déclencheur bloque l'`UPDATE`, erreur 3609, y compris sous `sa`. `sa` exécute `DISABLE TRIGGER`, son `UPDATE` (la ligne passe de `1, 1` à `1, 2`), puis `ENABLE TRIGGER`. Avec une spécification d'audit de structure sur cette base, `DISABLE TRIGGER` et `ENABLE TRIGGER` sont enregistrés (`ALTER`, au nom de `sa`, avec le texte) ; l'`UPDATE` entre les deux ne l'est pas, la spécification ne couvrant pas les `UPDATE`. La spécification d'essai et la base sont supprimées ensuite. |
+| S12 | Choix de ne pas filtrer l'API | Une écriture de l'API produit une ligne par `INSERT` dans un journal (S9) : le volume suit celui des journaux. Aucun filtre n'est mis. |
+| S13 | Premier `up` complet, juste après le démarrage de Docker Desktop | `sql` sain après 74 s, `db-init` et `keycloak-init` terminés (code 0, `keycloak-init` en 198 s), `api`, `web` et `keycloak` démarrés. Pas d'arrêt de `sql`. |
+| S14 | `down` puis `up -d` avec le `db-init` modifié | `sql` s'est arrêté (code 1, 362,8 s) : troisième occurrence de l'arrêt vu aux lots 15 (Q2) et 16a (R6). Le journal donne `Failed to load LSA: 0xc0070102`, puis une erreur fatale de `AppLoader.exe` (erreur `0xC0000001`, dans `sqlpal.dll`), deux fichiers `core.sqlservr` dans `/var/opt/mssql/log`. Docker Desktop disposait de 4 processeurs et de 4 107 403 264 octets ; d'autres programmes étaient ouverts sur le PC (charge non mesurée). Contournement : `docker compose down`, `up -d sql` (sain en 47 s), puis `up -d` : tout démarre, `keycloak-init` en 205 s. Les autres programmes ont été fermés entre les deux : le succès n'est attribuable ni au contournement ni à cette fermeture. Cause inconnue. |
+| S15 | `026` dans `db-init`, après le `down` et le `up` | Exécuté en dernier, après les données de démonstration, le compte de l'API et ses droits : trois « created », audit `STARTED`. La lecture ne montre aucune ligne au nom de `demo-seed` (les 50 mouvements de démonstration sont écrits avant l'audit). Les lignes d'avant le `down` ont disparu avec le conteneur. |
+| S16 | `db-init` rejoué sur la pile déjà construite | « rien a faire », le login existe déjà, « already exists. Nothing changed. » trois fois ; le fichier d'audit garde son nom. Le rejeu de `024` laisse quatre lignes au nom de `sa` (le `GRANT EXECUTE` et les trois `DENY`) : l'audit enregistre l'instruction de droits même quand rien ne change. |
+| S17 | `028` sur la pile, première exécution (`RemoveAudit NO`) | 9 contrôles sur 10 ; l'acte 10 (`UPDATE` refusé à l'API) est introuvable et le verdict échoue : « 028 verdict: FAILED (checks_total = 10, ok = 9) ». |
+| S18 | Diagnostic de l'acte 10 | L'acte est bien joué sous `traceability_api` (utilisateur et login). Son `UPDATE ... SET AuthorName = AuthorName` lit la colonne : le refus (erreur 229) porte sur la permission `SELECT`, que la spécification ne couvre pas, donc aucune ligne. Avec `SET AuthorName = N'x'`, qui ne lit rien, le refus porte sur la permission `UPDATE` : erreur 229, et l'audit enregistre une ligne `UP`, compte `traceability_api`, `succeeded` à 0. Le `DELETE` refusé donne de même une ligne `DL`, `succeeded` à 0. Même piège qu'en R5 (29.2) : `SET col = col` lit la colonne. |
+| S19 | `028` corrigé (11 actes), `RemoveAudit NO` | 11 contrôles sur 11 « Recorded as expected » ; l'audit reste en place. |
+| S20 | `028` avec `RemoveAudit YES` (copie où la variable est remplacée) | 11 sur 11, puis « Database audit specification removed. » et « Server audit specification and server audit removed. » ; code de sortie de `sqlcmd -b` : réussite ; `sys.server_audits` et `sys.server_audit_specifications` comptent 0 ligne. |
+| S21 | `028` sans audit | Il s'arrête à sa sécurité 4 (« The audit is not started in TraceabilityDev. Run 026 first. Nothing was done. ») et `sqlcmd -b` signale l'échec. |
+| S22 | `026` rejoué après S20 | Les trois objets sont recréés. La ligne de création de la spécification de base n'apparaît pas à la lecture faite aussitôt ; elle apparaît à la lecture suivante, quelques instants plus tard. Compatible avec une écriture asynchrone ; le délai n'est pas mesuré. |
+| S23 | Aucun jeton ni mot de passe dans les fichiers du lot | Recherche de `eyJ`, `password` et `secret` : aucune occurrence dans `026` et `027` ; aucune dans les 10 lignes ajoutées à `db-init.sh` ; dans `ci.yml` et `028`, seules les deux lignes `SQLCMDPASSWORD: ${{ secrets.MSSQL_SA_PASSWORD }}` des nouvelles étapes. Aucun `TRUNCATE` ; aucun `DELETE` sans `WHERE 1 = 0` ; les `DROP` de `028` visent l'utilisateur de test, la table sonde et, si `RemoveAudit` vaut `YES`, les objets d'audit. |
+
+### 30.3 Ce qui n'est pas essayé
+
+- **La cause de l'arrêt de `sql`** : troisième occurrence (S14), cause inconnue.
+- **La suppression du fichier d'audit dans le système du conteneur** : l'audit de SQL Server ne la voit pas ; elle n'est pas essayée.
+- **Un compte d'auditeur** : le droit précis que demande la lecture, et un droit de lecture dédié, ne sont pas essayés ; `sa` lit dans la démonstration.
+- **L'envoi du fichier hors du serveur, la conservation et le volume sur la durée** : ni un système de collecte, ni une archive, ni la taille d'un audit après un long usage ne sont essayés.
+- **Un chemin d'audit sur une instance Windows** : `AuditPath` n'est essayé que dans le conteneur Linux.
+- **La conversion en ledger d'une table existante** (S10 porte sur une table neuve).
+- **Les groupes de structure hors du schéma `trace`** : seuls les objets de `trace` sont essayés.
+- **Un fichier d'audit qui ne peut plus s'écrire** : le comportement de `ON_FAILURE = CONTINUE` n'est pas provoqué.
+- **`DROP DATABASE` et `900` avec une spécification d'audit active** sur la base visée.
+- **Les gestes de serveur dans `028`** : `VIEW SERVER STATE` et `processadmin` touchent le vrai login `traceability_api` ; ils sont essayés à la main (S8), pas rejoués par la CI.
+- **Les lectures** : un refus de `SELECT` n'est pas enregistré (S18) ; aucune spécification de lecture n'est essayée.
+- **Une CI qui échoue sur une ligne d'audit manquante** : l'échec de `028` est vu en local (S17, S21), pas en CI. Les exécutions de la CI ne sont pas encore relevées (pull request de suivi).
+- **Hors de ce lot** : la pile sous Linux (lot 17), la durée de conservation, le choix de la destination du fichier en production.
+
+### 30.4 Ce qui est prouvé
+
+- L'audit se crée par script, se rejoue sans effet et se recrée après suppression (S1, S2, S7), dans la pile (S15, S16).
+- Les actes de `sa` sur les journaux sont enregistrés avec le texte de l'instruction, même quand aucune ligne ne change ; de même les changements d'utilisateurs, de droits, de rôles et de structure, et les gestes de serveur essayés (S4, S5, S8).
+- Les refus d'`UPDATE` et de `DELETE` faits à `traceability_api` sont enregistrés avec `succeeded` à 0 (S18, S19), et ses écritures par les procédures le sont avec `succeeded` à 1 (S9).
+- L'arrêt, la modification et la suppression de la spécification de base, et l'arrêt de celle du serveur, laissent une ligne avec leur texte ; la suppression de la spécification de serveur et celle de l'audit ne laissent que des lignes `AUDIT SESSION CHANGED` ; les fichiers survivent (S6).
+- Un déclencheur se désactive par `sa`, l'audit voit le geste ; un ledger refuse les `UPDATE` et `DELETE` de `sa` mais pas son `DROP DATABASE` (S10, S11).
+- `028` lit l'audit, retrouve ses 11 actes, supprime l'audit sur demande, et son échec fait échouer `sqlcmd -b` (S19 à S21).
+- Non prouvé : tout ce qui figure en 30.3.
+
+### 30.5 Rejouer la vérification
+
+Depuis la racine du dépôt, dans PowerShell, avec la pile démarrée. Un mot de passe n'est jamais collé dans un message.
+
+```
+docker compose up -d
+docker compose logs db-init
+docker compose run --rm --no-deps --entrypoint bash db-init -c "sed 's/^:setvar LastRows .*/:setvar LastRows 30/' /database/027_read_audit.sql > /tmp/027.sql && /opt/mssql-tools18/bin/sqlcmd -C -S sql,1433 -U sa -b -W -s '|' -i /tmp/027.sql"
+docker compose run --rm --no-deps --entrypoint bash db-init -c "sed 's/^:setvar DbName .*/:setvar DbName TraceabilityDev/' /database/028_check_audit.sql > /tmp/028.sql && /opt/mssql-tools18/bin/sqlcmd -C -S sql,1433 -U sa -b -W -i /tmp/028.sql"
+```
+
+`db-init` doit se terminer avec le code 0 et son journal montrer `=== 026_create_audit.sql`. `027` lit les 30 dernières lignes (la pile est sans volume : un `docker compose down` efface l'audit). `028` doit afficher 11 lignes « Recorded as expected » et `checks_total = 11, checks_ok = 11`. Pour que `028` supprime l'audit à la fin, remplacer aussi `RemoveAudit` par `YES` dans la copie, puis rejouer `026` pour le retrouver. `028` est écrit pour une base de test ou de développement : sur une autre, vérifier `DbName` d'abord.
+
+Dans GitHub : Actions, l'exécution du commit voulu, tâche `backend`, étapes « Create the audit (026) » et « Run 028 (audit checks) ».
