@@ -36,6 +36,8 @@ jobs:
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -44,7 +46,18 @@ jobs:
 
       - name: Install sqlcmd (mssql-tools18)
         run: |
-          sudo ACCEPT_EULA=Y apt-get install -y mssql-tools18
+          # Three tries: the download from packages.microsoft.com failed once with a 403 (CI run 147).
+          for i in 1 2 3; do
+            if sudo ACCEPT_EULA=Y apt-get install -y mssql-tools18; then
+              break
+            fi
+            if [ "$i" = 3 ]; then
+              echo "mssql-tools18 could not be installed after 3 tries"
+              exit 1
+            fi
+            echo "Install failed (try $i), waiting 15 s"
+            sleep 15
+          done
           # Later steps find sqlcmd through the PATH, so add its folder to it.
           echo "/opt/mssql-tools18/bin" >> "$GITHUB_PATH"
           ls -l /opt/mssql-tools18/bin/sqlcmd
@@ -176,6 +189,10 @@ jobs:
       - name: Build
         run: dotnet build Traceability.slnx
 
+      - name: Check the C# format
+        # Lot 17a: fails if dotnet format would change a file (no .editorconfig yet: default rules).
+        run: dotnet format Traceability.slnx --verify-no-changes --no-restore
+
       - name: Test
         env:
           # Lot 16a: the direct SQL of the tests (cleaning, checks) uses sa.
@@ -196,6 +213,8 @@ jobs:
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -228,6 +247,8 @@ jobs:
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Show Docker version
         run: docker --version
