@@ -46,3 +46,4 @@ Négatives :
 ## Notes
 
 - 2026-11-28 (lot 16a) : décisions prises pendant le lot, sur les commits `c3751bb`, `fc25413` et `501ac01`. Constat et points non prouvés : [verification.md](../verification.md), section 29.
+- 2026-11-30 (lot 16b) : le corps de cet ADR ne cite pas les déclencheurs ni les tables ledger, proposés et écartés au lot 16a, et n'en donne pas les raisons (oubli). Raisons du 16a : un administrateur contourne les déclencheurs et ils compliquent le nettoyage des tests ; une table existante ne se convertit pas en ledger (recréer et recopier), les `DELETE` des tests cesseraient de fonctionner, et la documentation lue visait SQL Server 2022. Les deux options ont été essayées au lot 16b : [ADR 0021](0021-audit-sql-server.md) et [verification.md](../verification.md), section 30. La limite « un administrateur n'est pas restreint » reste vraie : l'audit en garde la trace, il ne l'empêche pas.
