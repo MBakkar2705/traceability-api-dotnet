@@ -2396,7 +2396,7 @@ Dans GitHub : Actions, l'exécution du commit voulu, tâche `backend`, étapes �
 
 ## 30. Lot 16b : l'audit SQL Server
 
-Écrit le 2026-11-30, après les essais, sur les trois commits de la branche `feature/lot-16b-audit` (`49e2c1f`, `7c83577`, `f2904da`). Tous les essais datent du 2026-11-30, sur un PC Windows avec Docker Desktop (4 processeurs, 4 107 403 264 octets de mémoire), avec l'image `mssql/server:2025-CU10-ubuntu-24.04`. Les exécutions de la CI sont ajoutées par la pull request de suivi `docs/lot-16b-ci`. Tout ce qui figure en 30.2 a été vu ; ce qui ne l'a pas été est en 30.3.
+Écrit le 2026-11-30, après les essais, sur les quatre commits de la branche `feature/lot-16b-audit` (`49e2c1f`, `7c83577`, `f2904da`, `22d815b`), fusionnée par la pull request n° 53 (commit de fusion `fa60f28`). Tous les essais datent du 2026-11-30, sur un PC Windows avec Docker Desktop (4 processeurs, 4 107 403 264 octets de mémoire), avec l'image `mssql/server:2025-CU10-ubuntu-24.04`. Les exécutions de la CI du dernier commit, de la pull request et de `main` sont en S24 à S28, ajoutées par la pull request de suivi `docs/lot-16b-ci`. Tout ce qui figure en 30.2 a été vu ; ce qui ne l'a pas été est en 30.3.
 
 ### 30.1 Ce qui est fait
 
@@ -2434,6 +2434,11 @@ Dans GitHub : Actions, l'exécution du commit voulu, tâche `backend`, étapes �
 | S21 | `028` sans audit | Il s'arrête à sa sécurité 4 (« The audit is not started in TraceabilityDev. Run 026 first. Nothing was done. ») et `sqlcmd -b` signale l'échec. |
 | S22 | `026` rejoué après S20 | Les trois objets sont recréés. La ligne de création de la spécification de base n'apparaît pas à la lecture faite aussitôt ; elle apparaît à la lecture suivante, quelques instants plus tard. Compatible avec une écriture asynchrone ; le délai n'est pas mesuré. |
 | S23 | Aucun jeton ni mot de passe dans les fichiers du lot | Recherche de `eyJ`, `password` et `secret` : aucune occurrence dans `026` et `027` ; aucune dans les 10 lignes ajoutées à `db-init.sh` ; dans `ci.yml` et `028`, seules les deux lignes `SQLCMDPASSWORD: ${{ secrets.MSSQL_SA_PASSWORD }}` des nouvelles étapes. Aucun `TRUNCATE` ; aucun `DELETE` sans `WHERE 1 = 0` ; les `DROP` de `028` visent l'utilisateur de test, la table sonde et, si `RemoveAudit` vaut `YES`, les objets d'audit. |
+| S24 | CI de la branche, commit `22d815b` | Exécution n° 159 (push), verte, 1 min 7 s. |
+| S25 | CI de la pull request n° 53 | Exécution n° 160, verte, 1 min 10 s. 10 contrôles verts, dont `backend`, `docker` et `frontend`, requis, en push et en pull request (`backend` 1 min dans les deux cas, `docker` 24 s et 31 s, `frontend` 36 s et 34 s). CodeQL n° 18, vert, 1 min 21 s, « No new alerts in code changed by this pull request ». |
+| S26 | Étape « Create the audit (026) », journal de l'exécution n° 160 (0 s) | « Server audit TraceabilityAudit created. », « Server audit specification TraceabilityServerAuditSpec created. », « Database audit specification TraceabilityDatabaseAuditSpec created. » ; la lecture qui suit montre l'audit en `CONTINUE` et `STARTED`, son fichier dans `/var/opt/mssql/log/`, et les deux spécifications avec `is_state_enabled` à 1. |
+| S27 | Étape « Run 028 (audit checks) », même journal (1 s) | 11 lignes « Recorded as expected » (actes 1 à 11), `checks_total` 11 et `checks_ok` 11, puis « Database audit specification removed. » et « Server audit specification and server audit removed. ». Les étapes suivantes sont vertes : « Build » 20 s, « Test » 9 s. Les deux mots de passe (`API_DB_PASSWORD`, `SQLCMDPASSWORD`) apparaissent sous la forme `***`. |
+| S28 | CI de `main` après la fusion | Commit de fusion `fa60f28` (pull request n° 53, « merge commit »). Exécution n° 161, verte, 1 min 20 s : `backend` 1 min 16 s, `frontend` 38 s (33 fichiers de tests et 339 tests Vitest réussis), `docker` 26 s. CodeQL n° 19, vert, 1 min 48 s (actions 43 s, C# 1 min 44 s, JavaScript/TypeScript 57 s). La branche de la pull request a été supprimée après la fusion. |
 
 ### 30.3 Ce qui n'est pas essayé
 
@@ -2448,7 +2453,7 @@ Dans GitHub : Actions, l'exécution du commit voulu, tâche `backend`, étapes �
 - **`DROP DATABASE` et `900` avec une spécification d'audit active** sur la base visée.
 - **Les gestes de serveur dans `028`** : `VIEW SERVER STATE` et `processadmin` touchent le vrai login `traceability_api` ; ils sont essayés à la main (S8), pas rejoués par la CI.
 - **Les lectures** : un refus de `SELECT` n'est pas enregistré (S18) ; aucune spécification de lecture n'est essayée.
-- **Une CI qui échoue sur une ligne d'audit manquante** : l'échec de `028` est vu en local (S17, S21), pas en CI. Les exécutions de la CI ne sont pas encore relevées (pull request de suivi).
+- **Une CI qui échoue sur une ligne d'audit manquante** : l'échec de `028` est vu en local (S17, S21), pas en CI.
 - **Hors de ce lot** : la pile sous Linux (lot 17), la durée de conservation, le choix de la destination du fichier en production.
 
 ### 30.4 Ce qui est prouvé
@@ -2459,6 +2464,8 @@ Dans GitHub : Actions, l'exécution du commit voulu, tâche `backend`, étapes �
 - L'arrêt, la modification et la suppression de la spécification de base, et l'arrêt de celle du serveur, laissent une ligne avec leur texte ; la suppression de la spécification de serveur et celle de l'audit ne laissent que des lignes `AUDIT SESSION CHANGED` ; les fichiers survivent (S6).
 - Un déclencheur se désactive par `sa`, l'audit voit le geste ; un ledger refuse les `UPDATE` et `DELETE` de `sa` mais pas son `DROP DATABASE` (S10, S11).
 - `028` lit l'audit, retrouve ses 11 actes, supprime l'audit sur demande, et son échec fait échouer `sqlcmd -b` (S19 à S21).
+- En CI, `026` crée l'audit dans le conteneur SQL Server du job et `028` y retrouve ses 11 actes puis supprime l'audit (S26, S27).
+- La CI passe sur la branche, la pull request et `main` (S24, S25, S28).
 - Non prouvé : tout ce qui figure en 30.3.
 
 ### 30.5 Rejouer la vérification

@@ -43,7 +43,7 @@ Positives :
 - **Fin de la trace** : la suppression de la spécification de serveur et celle de l'audit ne laissent que des lignes `AUDIT SESSION CHANGED`, sans texte. Un système de collecte hors de portée garde les lignes reçues et voit le flux s'arrêter.
 - **Lectures** : un refus de `SELECT` n'est pas enregistré, la spécification ne couvrant que `INSERT`, `UPDATE` et `DELETE`.
 
-Non prouvé : la suppression du fichier directement dans le système du conteneur (l'audit de SQL Server ne la voit pas), le droit de lecture dédié, l'envoi du fichier hors du serveur, le chemin d'une instance Windows, les groupes de structure sur un autre schéma que `trace`, et le comportement de la CI avant son premier passage. Détail : [verification.md](../verification.md), section 30.3.
+Non prouvé : la suppression du fichier directement dans le système du conteneur (l'audit de SQL Server ne la voit pas), le droit de lecture dédié, l'envoi du fichier hors du serveur, le chemin d'une instance Windows, et les groupes de structure sur un autre schéma que `trace`. Détail : [verification.md](../verification.md), section 30.3.
 
 ## Notes
 
