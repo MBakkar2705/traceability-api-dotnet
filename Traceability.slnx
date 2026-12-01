@@ -5,6 +5,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Traceability.IntegrationTests/Traceability.IntegrationTests.csproj" />
+    <Project Path="tests/Traceability.StackTests/Traceability.StackTests.csproj" />
     <Project Path="tests/Traceability.UnitTests/Traceability.UnitTests.csproj" />
   </Folder>
 </Solution>

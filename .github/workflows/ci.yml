@@ -8,6 +8,8 @@ name: CI
 #              lot 16b), then runs the C# tests with the API connected to it.
 #   frontend - lint, build and tests of the web interface.
 #   docker   - builds the API image with the Dockerfile (lot 9). Nothing is published, no secret is used.
+#   stack    - lot 17a: starts the Docker Compose stack with throwaway passwords, creates the account
+#              norole-test and replays 20 recipe scenarios with real Keycloak tokens (tests/Traceability.StackTests).
 # The runner is pinned to ubuntu-24.04 instead of ubuntu-latest (see docs/verification.md, section 14).
 # The actions are pinned by commit hash (lot 9); the comment after each hash gives the version.
 # Lot 15: the SQL Server image is pinned by tag and digest, like in compose.yaml.
@@ -36,6 +38,8 @@ jobs:
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -44,7 +48,18 @@ jobs:
 
       - name: Install sqlcmd (mssql-tools18)
         run: |
-          sudo ACCEPT_EULA=Y apt-get install -y mssql-tools18
+          # Three tries: the download from packages.microsoft.com failed once with a 403 (CI run 147).
+          for i in 1 2 3; do
+            if sudo ACCEPT_EULA=Y apt-get install -y mssql-tools18; then
+              break
+            fi
+            if [ "$i" = 3 ]; then
+              echo "mssql-tools18 could not be installed after 3 tries"
+              exit 1
+            fi
+            echo "Install failed (try $i), waiting 15 s"
+            sleep 15
+          done
           # Later steps find sqlcmd through the PATH, so add its folder to it.
           echo "/opt/mssql-tools18/bin" >> "$GITHUB_PATH"
           ls -l /opt/mssql-tools18/bin/sqlcmd
@@ -176,6 +191,10 @@ jobs:
       - name: Build
         run: dotnet build Traceability.slnx
 
+      - name: Check the C# format
+        # Lot 17a: fails if dotnet format would change a file (no .editorconfig yet: default rules).
+        run: dotnet format Traceability.slnx --verify-no-changes --no-restore
+
       - name: Test
         env:
           # Lot 16a: the direct SQL of the tests (cleaning, checks) uses sa.
@@ -196,6 +215,8 @@ jobs:
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -228,6 +249,8 @@ jobs:
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Show Docker version
         run: docker --version
@@ -238,3 +261,79 @@ jobs:
 
       - name: Show the image
         run: docker image ls traceability-api
+
+  stack:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Write the .env file with throwaway passwords
+        run: |
+          # Different at every run, never stored, masked in the logs. "Aa1" gives upper case, lower case
+          # and a digit; the rest is hexadecimal (no symbol). The file is ignored by git and by the images.
+          for name in MSSQL_SA_PASSWORD API_DB_PASSWORD KC_BOOTSTRAP_ADMIN_PASSWORD DEMO_USER_PASSWORD; do
+            value="Aa1$(openssl rand -hex 12)"
+            echo "::add-mask::$value"
+            echo "$name=$value" >> .env
+            if [ "$name" = DEMO_USER_PASSWORD ]; then
+              # The stack tests log in with this password; the next steps read it from the job environment.
+              echo "DEMO_USER_PASSWORD=$value" >> "$GITHUB_ENV"
+              echo "STACK_USER_PASSWORD=$value" >> "$GITHUB_ENV"
+            fi
+          done
+
+      - name: Start SQL Server first and wait until it is healthy
+        # Same precaution as on a PC: sql stopped three times when it was started with the rest (cause unknown).
+        run: docker compose up -d --wait --wait-timeout 300 sql
+
+      - name: Start the stack
+        # up -d returns when db-init and keycloak-init have finished: the API waits for them.
+        run: docker compose up -d --build
+
+      - name: Show the containers
+        run: docker compose ps -a
+
+      - name: Create the account norole-test
+        # The demo stack has no account without a role. It is created here with kcadm.sh, inside the
+        # keycloak container: the admin password is read there, not typed on a command line.
+        run: |
+          docker compose exec -T -e DEMO_USER_PASSWORD keycloak bash -c 'K=/opt/keycloak/bin/kcadm.sh; C=/tmp/kcadm.config; $K config credentials --server http://localhost:8080 --realm master --user $KC_BOOTSTRAP_ADMIN_USERNAME --password $KC_BOOTSTRAP_ADMIN_PASSWORD --config $C && $K create users -r traceability -s username=norole-test -s enabled=true -s email=norole-test@example.com -s emailVerified=true -s firstName=NoRole -s lastName=Test --config $C && $K set-password -r traceability --username norole-test --new-password $DEMO_USER_PASSWORD --config $C'
+
+      - name: Check that .env stays out of the build contexts
+        run: |
+          # A throwaway image copies the whole build context, then we look at what it received.
+          # Root context (the API image), where the first step wrote .env:
+          printf 'FROM traceability-api\nCOPY . /ctx\n' | docker build -q -f - -t ctx-root .
+          # Web context: a web/.env is created to see that web/.dockerignore keeps it out.
+          touch web/.env
+          printf 'FROM traceability-web\nCOPY . /ctx\n' | docker build -q -f - -t ctx-web web
+          # Controls: a file that must be in each context, so that the check can fail.
+          docker run --rm --entrypoint ls ctx-root -a /ctx | grep -qx 'compose.yaml'
+          docker run --rm --entrypoint ls ctx-web -a /ctx | grep -qx 'package.json'
+          for image in ctx-root ctx-web; do
+            if docker run --rm --entrypoint ls "$image" -a /ctx | grep -qx '.env'; then
+              echo ".env is in the build context of $image"
+              exit 1
+            fi
+          done
+
+      - name: Run the stack tests
+        env:
+          STACK_API_URL: http://localhost:8081
+          STACK_NOROLE_ACCOUNT: "yes"
+        run: dotnet test tests/Traceability.StackTests --logger "console;verbosity=detailed"
+
+      - name: Show the container logs after a failure
+        # All four passwords are masked, so GitHub replaces them by *** if one appears in a log.
+        if: failure()
+        run: docker compose logs --no-color --tail 200

@@ -4,6 +4,8 @@ Ce cahier prouve, sur une base à part, que les règles de [fonctionnel.md](fonc
 
 État au lot 13b (2026-11-25, terminé) : la base de recette, les outils et les 138 scénarios (R00 à R12, NOMINAL et R99) sont écrits et joués ; aucun n'est en échec, les points non prouvés sont dans la section 26.3 de [verification.md](verification.md).
 
+Depuis le lot 17a, la CI rejoue 20 de ces scénarios par l'API (section 20). Les statuts des tableaux restent ceux des essais à la main.
+
 ## 1. Principes
 
 - **Base** : `TraceabilityAcceptance`, créée à part de `TraceabilityDev` et de `TraceabilityTest`. `dotnet test` ne la touche pas, et le script `900` accepte son nom (voir l'[ADR 0002](adr/0002-tests-sur-base-reelle.md), note du lot 13a).
@@ -373,3 +375,26 @@ Lot `NOM-PARCOURS-$s`. Il reprend l'exemple de la section 6 de [fonctionnel.md](
 | NOM-07 | ajouter l'expédition à 465 kg | `SHIPPED` ; plus de formulaire d'ajout | Interface | Observé le 2026-11-25 |
 | NOM-08 | `reader-test` : `Read-Lot "NOM-PARCOURS-$s"` | les quatre mouvements dans l'ordre ; `SHIPPED` ; 465.00 kg ; comme dans l'interface | API | Observé le 2026-11-25 |
 | NOM-09 | `/batches` : filtrer par statut `SHIPPED` et par la ferme `NOM-FERME` | le lot est dans la liste | Interface | Observé le 2026-11-25 |
+
+## 20. Scénarios rejoués par la CI (lot 17a)
+
+Le projet `tests/Traceability.StackTests` rejoue 20 scénarios de ce cahier par l'API, avec de vrais jetons de Keycloak, sur la pile Docker Compose. La tâche `stack` de la CI le lance à chaque push et à chaque pull request ; il se lance aussi à la main (voir [verification.md](verification.md), section 31.5). Le cahier reste à 138 scénarios : les statuts des sections 5 à 19 sont ceux des essais à la main, cette section ajoute la deuxième preuve, celle de la CI.
+
+Le nom de chaque test commence par l'identifiant du scénario. La pile contient déjà les fermes et les stations de R00 : cette préparation n'est pas rejouée. Chaque groupe crée son propre lot, avec un code daté à la seconde (`R07-AUTEUR-aammjjhhmmss`, `R09-ROLES-aammjjhhmmss`, en UTC). Le compte `norole-test` n'existe pas dans la pile : la tâche le crée avec `kcadm.sh`, et R09-13 s'ignore sans lui.
+
+| ID | Test | Ce que l'automatisation change |
+|---|---|---|
+| R99-01 | `TokenTests.R99_01_…` | Aucun changement : 200, `Bearer`, 300 s, rôle `reader`, identité `reader-test`. |
+| R99-02 | `TokenTests.R99_02_…` | `/farms` : la pile a déjà des fermes, le test attend 200 et une liste `items`, pas une page vide. Le 404 avec `errorCode` 50100 et le 401 sont inchangés. |
+| R07-01, R07-02 | `AuthorTests.R07_01_…`, `R07_02_…` | Le lot est créé une fois par le groupe ; 201 pour la création et pour le tri. |
+| R07-03 | `AuthorTests.R07_03_…` | Aucun changement ; le test vérifie `writer-test` sur les deux mouvements et l'absence d'identifiant d'auteur dans la réponse. |
+| R07-05 | `AuthorTests.R07_05_…` | Joué sur un second lot (code terminé par `-B`). Le test vérifie la règle : aucun mouvement ne porte `intrus`, tous portent `writer-test`. Il écrit le statut dans sa sortie : 201, le champ en trop est ignoré (relevé en local et à l'exécution n° 165). |
+| R09-01 à R09-03 | `RolesTests.R09_01_…` à `R09_03_…` | Préparation du lot (réception, tri, correction par `supervisor-test`), faite une fois ; 201 chaque fois. |
+| R09-04, R09-06 | `RolesTests.R09_04_…`, `R09_06_…` | Aucun changement : `reader-test` et `writer-test` lisent le lot avec `authorName` à `null`, mouvements et corrections. |
+| R09-05, R09-09, R09-11 | `RolesTests.R09_05_…`, `R09_09_…`, `R09_11_…` | Aucun changement : 403 pour `reader-test`, `supervisor-test` et `auditor-test` qui ajoutent un mouvement. |
+| R09-07, R09-12 | `RolesTests.R09_07_…`, `R09_12_…` | Aucun changement : 403 pour `writer-test` et `auditor-test` qui corrigent. |
+| R09-08, R09-10 | `RolesTests.R09_08_…`, `R09_10_…` | Aucun changement : noms visibles pour `supervisor-test` (`writer-test` sur les mouvements, `supervisor-test` sur la correction) et pour `auditor-test`. |
+| R09-13 | `RolesTests.R09_13_…` | `norole-test` est créé par la tâche ; 403. Ignoré sans `STACK_NOROLE_ACCOUNT` à `yes`. |
+| R09-14 | `RolesTests.R09_14_…` | Aucun changement : 401 sans jeton. |
+
+**Ce que cette section ne prouve pas** : les 118 autres scénarios, c'est-à-dire les règles métier (déjà prouvées par `006` et les tests d'intégration) et les 16 scénarios d'interface et de SQL, dont R07-04, R09-15 et R09-16. Constat, points non prouvés et leurs raisons : [verification.md](verification.md), section 31.
