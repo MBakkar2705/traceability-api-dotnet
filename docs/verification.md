@@ -2485,7 +2485,7 @@ Dans GitHub : Actions, l'exécution du commit voulu, tâche `backend`, étapes �
 
 ## 31. Lot 17a : la recette automatisée (partie API)
 
-Écrit le 2026-12-01, après les essais, sur les commits de la branche `feature/lot-17a-recette-auto` (`1ebfd35`, `49dee09`, `f2be32a`, puis celui de la documentation). Les essais locaux datent du 2026-11-30, sur un PC Windows avec Docker Desktop ; l'exécution n° 165 de la CI date du 2026-12-01. Les exécutions de la CI du dernier commit, de la pull request et de `main`, et l'ajout de `stack` aux vérifications exigées de `protect-main`, sont ajoutés par la pull request de suivi `docs/lot-17a-ci`. Tout ce qui figure en 31.2 a été vu ; ce qui ne l'a pas été est en 31.3, avec sa raison.
+Écrit le 2026-12-01, après les essais, sur les commits de la branche `feature/lot-17a-recette-auto` (`1ebfd35`, `49dee09`, `f2be32a`, puis `a169f22` pour la documentation). Les essais locaux datent du 2026-11-30, sur un PC Windows avec Docker Desktop ; l'exécution n° 165 de la CI date du 2026-12-01. Les exécutions de la CI du dernier commit, de la pull request n° 55 et de `main` après la fusion, et l'ajout de `stack` aux vérifications exigées de `protect-main`, sont relevés en 31.2 (T11 à T15) par la pull request de suivi `docs/lot-17a-ci`, dont les propres exécutions ne sont pas relevées. Tout ce qui figure en 31.2 a été vu ; ce qui ne l'a pas été est en 31.3, avec sa raison.
 
 ### 31.1 Ce qui est fait
 
@@ -2511,12 +2511,17 @@ Dans GitHub : Actions, l'exécution du commit voulu, tâche `backend`, étapes �
 | T8 | CI de la branche, commit `f2be32a` | Exécution n° 165 (push) : quatre tâches vertes. `stack` : 2 min 4 s, 20 tests réussis. L'étape « Check the C# format » de `backend` est verte sous Linux. |
 | T9 | Mots de passe dans le journal de l'exécution n° 165 | Les valeurs que le journal laisse voir (l'environnement des étapes) sont affichées `***`. |
 | T10 | Aucun jeton ni mot de passe dans les lignes ajoutées (code, `ci.yml` et documentation) | Recherche de `eyJ`, `password` et `secret` : aucun `eyJ` ; les occurrences de `password` et `secret` sont des noms de variables, des commentaires, le champ `password` de la demande de jeton, la saisie masquée de `Read-Host` et des phrases de documentation, jamais une valeur. |
+| T11 | CI du dernier commit de la branche, `a169f22` | Exécution n° 166 (push) : verte, 2 min 10 s. |
+| T12 | CI de la pull request n° 55 | Exécution n° 167 (`pull_request`) : verte, 2 min 5 s. CodeQL n° 22 : vert, 1 min 38 s. Les douze vérifications réussies. |
+| T13 | `stack` ajoutée aux vérifications exigées du ruleset `protect-main`, le 2026-12-01, avant la fusion | Le ruleset liste `backend`, `frontend`, `docker` et `stack` (source : GitHub Actions). Sur la pull request n° 55, `stack (push)` et `stack (pull_request)` sont « Required » et verts. |
+| T14 | CI de `main` après la fusion de la pull request n° 55 (commit de fusion `42664fb`) | Exécution n° 168 (push) : quatre tâches vertes (`backend` 1 min 4 s, `frontend` 34 s, `docker` 24 s, `stack` 2 min 2 s), 2 min 5 s en tout. « Run the stack tests » : 20 tests, 20 réussis, dont R09-13. CodeQL n° 23 : vert, 1 min 32 s. |
+| T15 | CI d'une pull request de Dependabot (n° 56 : `react-router` 7.18.4 vers 7.18.5, dans `web/package.json` et son verrou) | Exécution n° 170 (`pull_request`) : quatre tâches vertes (`stack` 1 min 59 s), 20 tests réussis sur 20 ; `stack` est « Required » et verte. La tâche démarre donc sur une pull request de Dependabot, sans aucun secret. |
 
 ### 31.3 Ce qui n'est pas essayé
 
 Chaque point dit ce qui n'est pas fait, pourquoi, et comment cela se traiterait en production.
 
-- **La stabilité dans le temps.** Une seule exécution de la CI est relevée (n° 165) : la stabilité ne se voit que par la répétition, qu'un lot ne peut pas produire. Chaque exécution suivante, dont celles des pull requests de suivi, ajoute une observation. En production : suivre la part des exécutions qui échouent sans changement de code, fixer un seuil, corriger au-delà.
+- **La stabilité dans le temps.** Cinq exécutions de `stack` sont relevées (n° 165, 166, 167, 168 et 170), toutes vertes : la stabilité ne se voit que par la répétition, qu'un lot ne peut pas produire. Chaque exécution suivante, dont celles des pull requests de suivi, ajoute une observation. En production : suivre la part des exécutions qui échouent sans changement de code, fixer un seuil, corriger au-delà.
 - **L'arrêt de `sql`** (trois occurrences sur le PC, cause inconnue). Il ne s'est pas produit à l'exécution n° 165. Il ne se reproduit pas à la demande : l'enquête est remplacée par la précaution qui a marché (SQL Server démarré seul, attendu « healthy », puis le reste), reprise dans la tâche. En production : SQL Server ne tournerait pas dans Docker Desktop sur un poste mais sur un serveur dédié ou un service géré et supervisé, avec alerte et analyse des fichiers `core` à chaque arrêt.
 - **Un test de la pile en échec.** Aucune casse volontaire. Le mécanisme est celui des tâches existantes (`dotnet test` rend un code non nul, GitHub passe l'étape au rouge), vu pour `backend` aux lots 6 et 9 ; l'appliquer à `stack` est une déduction. En production : une casse volontaire jouée à chaque modification de la tâche.
 - **Le contrôle de `.env` qui échoue.** Jamais vu échouer. Le provoquer demande de retirer l'exclusion de `.env` du `.dockerignore`, un garde-fou de sécurité qu'on n'affaiblit pas, même sur une branche. Deux contrôles positifs (`compose.yaml` et `package.json` présents dans les contextes) montrent au moins que les contextes sont lus. En production : le même contrôle, avec l'analyse des secrets de GitHub, déjà active (lot 15).
@@ -2524,7 +2529,7 @@ Chaque point dit ce qui n'est pas fait, pourquoi, et comment cela se traiterait 
 - **Les tests ignorés.** La tâche ne contrôle pas qu'aucun test n'est ignoré ; elle pose elle-même les variables, et le contrôle est prévu au lot 17b. En production : la CI échouerait si un test est ignoré, le nombre attendu étant connu.
 - **Les 118 autres scénarios.** Les règles métier sont déjà prouvées deux fois (`006` et les tests d'intégration) : les rejouer coûterait des minutes de CI pour peu de preuve en plus. Les 16 scénarios d'interface et de SQL ne passent pas par l'API. En production : des tests d'interface pilotant un vrai navigateur (déjà dans « À faire » du README).
 - **Un Mac à puce Apple.** L'image de SQL Server 2025 n'existe qu'en AMD64 et les runners utilisés sont AMD64 ; l'émulation n'est pas essayée. En production : SQL Server tournerait sur une plateforme que l'éditeur supporte.
-- **La reprise de la précaution de Dependabot.** `stack` construit la pile (`up -d --build`), ce qui devrait remplacer l'essai manuel avant une pull request de Dependabot sur `compose.yaml` ou `web/`. Aucune n'est ouverte et on ne peut pas en provoquer : le constat se fera à la première. En production : le même, automatique.
+- **La reprise de la précaution de Dependabot.** `stack` construit la pile (`up -d --build`), ce qui devrait remplacer l'essai manuel avant une pull request de Dependabot sur `compose.yaml` ou `web/`. La première pull request de Dependabot depuis le lot (n° 56) change une dépendance npm de `web/` et pas `compose.yaml` ni `web/Dockerfile` : `stack` y a démarré et réussi (T15), ce qui ne confirme pas encore la reprise de la précaution. On ne peut pas provoquer une pull request qui touche une image ou `compose.yaml` : le constat se fera à la première. En production : le même, automatique.
 - **Hors de ce lot** : le lot 17b (`.editorconfig` et analyseurs, rapport de couverture, fichiers de verrouillage NuGet, contrôle « aucun test ignoré »), conçu à part parce que ses effets sur le code existant ne sont pas mesurés.
 
 ### 31.4 Ce qui est prouvé
@@ -2535,6 +2540,7 @@ Chaque point dit ce qui n'est pas fait, pourquoi, et comment cela se traiterait 
 - Le format C# passe sous Linux comme sous Windows (T7, T8).
 - `.env` ne se retrouve pas dans les contextes de construction des images, en local (T6).
 - Les mots de passe jetables sont masqués dans le journal de la CI (T9).
+- Les 20 scénarios passent aussi sur `main` après la fusion (T14), et la tâche `stack` tourne sur une pull request de Dependabot (T15).
 - Non prouvé : tout ce qui figure en 31.3.
 
 ### 31.5 Rejouer la vérification
