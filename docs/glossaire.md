@@ -142,6 +142,10 @@ Les termes techniques du projet, expliqués simplement, avec l'exemple de ce pro
 
 **Test d'intégration** : un test qui vérifie plusieurs éléments ensemble, ici la procédure et une vraie base SQL Server (voir ADR 0002).
 
+**Test de bout en bout (recette automatisée)** : un test qui traverse toute la chaîne comme le ferait un vrai client : un vrai jeton de Keycloak, l'API, le compte limité et SQL Server. Il se distingue du test d'intégration, qui remplace Keycloak par un faux schéma d'authentification. Ici : le projet `tests/Traceability.StackTests` joue 20 scénarios du cahier de recette par l'API ; la tâche `stack` de la CI le lance sur la pile Docker Compose (lot 17a, voir l'[ADR 0022](adr/0022-recette-automatisee.md)).
+
+**Test ignoré (`Skip`)** : un test qui n'est pas exécuté : il n'est ni réussi ni en échec, et le rapport le compte à part. Un test ignoré ne prouve rien. Ici : les 20 tests de la pile s'ignorent quand `STACK_API_URL` et `STACK_USER_PASSWORD` ne sont pas définies, ce qui laisse `dotnet test Traceability.slnx` utilisable sans pile ; l'attribut `[StackFact]` en décide quand le test est découvert, parce que xUnit 2 ne sait pas ignorer un test à l'exécution.
+
 **Test de refus et test témoin** : un test de refus vérifie qu'un appel interdit est refusé (bon numéro d'erreur) sans rien changer. Un test témoin vérifie qu'un appel valide passe et produit l'effet attendu. Ici : `006_check_procedures.sql`.
 
 **Codes HTTP d'erreur utilisés** : 400 requête invalide, 404 introuvable, 409 existe déjà, 422 règle métier violée, 500 erreur imprévue du serveur. Ici : les erreurs des procédures sont traduites par famille de numéro (501xx en 404, 502xx en 409, 503xx en 422, 504xx en 400).
@@ -279,6 +283,8 @@ Les termes techniques du projet, expliqués simplement, avec l'exemple de ce pro
 **Flux code d'autorisation** : la façon courante de connecter un utilisateur dans une page web : la page l'envoie chez le serveur d'identification, qui lui demande son mot de passe, puis le renvoie à la page avec un code à usage unique que la page échange contre un jeton. Le mot de passe ne passe jamais par la page. Ici : c'est ce que fait l'interface web depuis le lot 10c, avec PKCE (voir l'ADR 0014).
 
 **PKCE** (se prononce « pixie ») : une protection de ce flux pour un client qui ne peut garder aucun secret. La page invente un secret jetable, en envoie l'empreinte (`code_challenge`) au début, puis le secret lui-même (`code_verifier`) en échangeant le code : le serveur vérifie qu'ils correspondent, donc un code volé ne sert à rien sans le secret. Ici : la méthode `S256` (empreinte SHA-256), exigée par le client `traceability-web`.
+
+**Flux « mot de passe » (password grant)** : une façon d'obtenir un jeton auprès de Keycloak en lui envoyant directement l'identifiant et le mot de passe d'un compte, sans page de connexion. Pratique pour un essai ou un test ; pour une application réelle, les recommandations actuelles d'OAuth le déconseillent, parce que l'application voit le mot de passe : l'interface utilise le flux code d'autorisation avec PKCE. Ici : le client `traceability-trial`, utilisé par `Get-Trial` et par les tests de la pile.
 
 **Client public** : un client OAuth qui ne peut garder aucun secret, parce que tout son code est lu par le navigateur. Il n'a donc pas de mot de passe à lui ; c'est PKCE qui le protège. Ici : `traceability-web`.
 

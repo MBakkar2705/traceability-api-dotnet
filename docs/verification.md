@@ -2482,3 +2482,89 @@ docker compose run --rm --no-deps --entrypoint bash db-init -c "sed 's/^:setvar 
 `db-init` doit se terminer avec le code 0 et son journal montrer `=== 026_create_audit.sql`. `027` lit les 30 dernières lignes (la pile est sans volume : un `docker compose down` efface l'audit). `028` doit afficher 11 lignes « Recorded as expected » et `checks_total = 11, checks_ok = 11`. Pour que `028` supprime l'audit à la fin, remplacer aussi `RemoveAudit` par `YES` dans la copie, puis rejouer `026` pour le retrouver. `028` est écrit pour une base de test ou de développement : sur une autre, vérifier `DbName` d'abord.
 
 Dans GitHub : Actions, l'exécution du commit voulu, tâche `backend`, étapes « Create the audit (026) » et « Run 028 (audit checks) ».
+
+## 31. Lot 17a : la recette automatisée (partie API)
+
+Écrit le 2026-12-01, après les essais, sur les commits de la branche `feature/lot-17a-recette-auto` (`1ebfd35`, `49dee09`, `f2be32a`, puis celui de la documentation). Les essais locaux datent du 2026-11-30, sur un PC Windows avec Docker Desktop ; l'exécution n° 165 de la CI date du 2026-12-01. Les exécutions de la CI du dernier commit, de la pull request et de `main`, et l'ajout de `stack` aux vérifications exigées de `protect-main`, sont ajoutés par la pull request de suivi `docs/lot-17a-ci`. Tout ce qui figure en 31.2 a été vu ; ce qui ne l'a pas été est en 31.3, avec sa raison.
+
+### 31.1 Ce qui est fait
+
+- **Un projet de tests**, `tests/Traceability.StackTests` (xUnit 2.9.3, net10.0), dans `Traceability.slnx`, sans référence aux autres projets. `StackSupport.cs` lit les réglages dans l'environnement, ignore les tests quand la pile n'est pas indiquée, demande les jetons et appelle l'API ; `TokenTests.cs` (R99), `AuthorTests.cs` (R07) et `RolesTests.cs` (R09) portent les scénarios. R07 et R09 préparent leur lot dans une fixture, parce que xUnit ne garantit pas l'ordre des tests d'une classe.
+- **20 scénarios**, tous par l'API : R99-01, R99-02, R07-01, R07-02, R07-03, R07-05 et R09-01 à R09-14. R09-13 demande le compte `norole-test` et s'ignore sans `STACK_NOROLE_ACCOUNT` à `yes`.
+- **La tâche `stack` de `ci.yml`** (30 minutes au plus) : quatre mots de passe jetables écrits dans `.env`, SQL Server démarré seul et attendu « healthy », `docker compose up -d --build`, création de `norole-test` avec `kcadm.sh`, contrôle que `.env` reste hors des contextes de construction, tests, journaux des conteneurs en cas d'échec.
+- **Durcissements de `ci.yml`** : `persist-credentials: false` sur les quatre `checkout`, trois essais de l'installation de `sqlcmd`, étape « Check the C# format » dans `backend`.
+- **Le cahier** : une section 20 liste les 20 scénarios et leurs adaptations. Il reste à 138 scénarios, avec les statuts des essais à la main.
+- **Reports des lots précédents** : réglés ici, la pile sous Linux (27.3), le format C# sous Linux, `persist-credentials` et `.env` hors des images (28.3). Restent au lot 17b, non conçu : `.editorconfig` et analyseurs, rapport de couverture, fichiers de verrouillage NuGet.
+- **Les décisions** sont dans l'[ADR 0022](adr/0022-recette-automatisee.md), et une note datée de l'[ADR 0019](adr/0019-chaine-d-approvisionnement.md) reprend le changement pour la précaution de Dependabot.
+
+### 31.2 Liste de contrôle
+
+| N° | Point | Résultat |
+|---|---|---|
+| T1 | `dotnet build Traceability.slnx` avec le nouveau projet | Réussie. |
+| T2 | `dotnet test` du projet, sans variable `STACK_*` | 20 tests ignorés, aucun échec. |
+| T3 | Pile locale démarrée (`up -d sql`, « healthy », puis `up -d --build` ; `db-init` et `keycloak-init` à `Exited (0)`), `STACK_API_URL` et `STACK_USER_PASSWORD` définies | 20 tests : 19 réussis, 1 ignoré, 0 échec. L'ignoré est R09-13 : `norole-test` n'existe pas dans la pile. |
+| T4 | `norole-test` créé avec la commande de la tâche, puis R09-13 avec `STACK_NOROLE_ACCOUNT` à `yes` | « Created new user with id … », puis R09-13 réussi : le jeton valide sans rôle reçoit 403. |
+| T5 | R07-05, relu en mode détaillé | Statut relevé : 201, en local et à l'exécution n° 165. Le champ `authorName` de la demande est ignoré : aucun mouvement ne porte `intrus`, tous portent `writer-test`. |
+| T6 | Contrôle de `.env` dans les contextes de construction, en local sur la pile démarrée | Une image jetable construite sur chaque contexte contient `compose.yaml` (racine) et `package.json` (`web/`), et pas `.env`. |
+| T7 | `dotnet format Traceability.slnx --verify-no-changes --no-restore` sous Windows | Code de sortie 0. |
+| T8 | CI de la branche, commit `f2be32a` | Exécution n° 165 (push) : quatre tâches vertes. `stack` : 2 min 4 s, 20 tests réussis. L'étape « Check the C# format » de `backend` est verte sous Linux. |
+| T9 | Mots de passe dans le journal de l'exécution n° 165 | Les valeurs que le journal laisse voir (l'environnement des étapes) sont affichées `***`. |
+| T10 | Aucun jeton ni mot de passe dans les lignes ajoutées (code, `ci.yml` et documentation) | Recherche de `eyJ`, `password` et `secret` : aucun `eyJ` ; les occurrences de `password` et `secret` sont des noms de variables, des commentaires, le champ `password` de la demande de jeton, la saisie masquée de `Read-Host` et des phrases de documentation, jamais une valeur. |
+
+### 31.3 Ce qui n'est pas essayé
+
+Chaque point dit ce qui n'est pas fait, pourquoi, et comment cela se traiterait en production.
+
+- **La stabilité dans le temps.** Une seule exécution de la CI est relevée (n° 165) : la stabilité ne se voit que par la répétition, qu'un lot ne peut pas produire. Chaque exécution suivante, dont celles des pull requests de suivi, ajoute une observation. En production : suivre la part des exécutions qui échouent sans changement de code, fixer un seuil, corriger au-delà.
+- **L'arrêt de `sql`** (trois occurrences sur le PC, cause inconnue). Il ne s'est pas produit à l'exécution n° 165. Il ne se reproduit pas à la demande : l'enquête est remplacée par la précaution qui a marché (SQL Server démarré seul, attendu « healthy », puis le reste), reprise dans la tâche. En production : SQL Server ne tournerait pas dans Docker Desktop sur un poste mais sur un serveur dédié ou un service géré et supervisé, avec alerte et analyse des fichiers `core` à chaque arrêt.
+- **Un test de la pile en échec.** Aucune casse volontaire. Le mécanisme est celui des tâches existantes (`dotnet test` rend un code non nul, GitHub passe l'étape au rouge), vu pour `backend` aux lots 6 et 9 ; l'appliquer à `stack` est une déduction. En production : une casse volontaire jouée à chaque modification de la tâche.
+- **Le contrôle de `.env` qui échoue.** Jamais vu échouer. Le provoquer demande de retirer l'exclusion de `.env` du `.dockerignore`, un garde-fou de sécurité qu'on n'affaiblit pas, même sur une branche. Deux contrôles positifs (`compose.yaml` et `package.json` présents dans les contextes) montrent au moins que les contextes sont lus. En production : le même contrôle, avec l'analyse des secrets de GitHub, déjà active (lot 15).
+- **La boucle d'essais de `sqlcmd`.** Jamais rejouée : l'échec vu (403 de `packages.microsoft.com`, exécution n° 147) dépend du réseau de Microsoft et ne se provoque pas sans fausser l'étape. En production : un miroir interne des paquets, ou une image de base qui contient déjà `sqlcmd`, pour ne pas dépendre d'un dépôt extérieur à chaque exécution.
+- **Les tests ignorés.** La tâche ne contrôle pas qu'aucun test n'est ignoré ; elle pose elle-même les variables, et le contrôle est prévu au lot 17b. En production : la CI échouerait si un test est ignoré, le nombre attendu étant connu.
+- **Les 118 autres scénarios.** Les règles métier sont déjà prouvées deux fois (`006` et les tests d'intégration) : les rejouer coûterait des minutes de CI pour peu de preuve en plus. Les 16 scénarios d'interface et de SQL ne passent pas par l'API. En production : des tests d'interface pilotant un vrai navigateur (déjà dans « À faire » du README).
+- **Un Mac à puce Apple.** L'image de SQL Server 2025 n'existe qu'en AMD64 et les runners utilisés sont AMD64 ; l'émulation n'est pas essayée. En production : SQL Server tournerait sur une plateforme que l'éditeur supporte.
+- **La reprise de la précaution de Dependabot.** `stack` construit la pile (`up -d --build`), ce qui devrait remplacer l'essai manuel avant une pull request de Dependabot sur `compose.yaml` ou `web/`. Aucune n'est ouverte et on ne peut pas en provoquer : le constat se fera à la première. En production : le même, automatique.
+- **Hors de ce lot** : le lot 17b (`.editorconfig` et analyseurs, rapport de couverture, fichiers de verrouillage NuGet, contrôle « aucun test ignoré »), conçu à part parce que ses effets sur le code existant ne sont pas mesurés.
+
+### 31.4 Ce qui est prouvé
+
+- Les 20 scénarios passent avec de vrais jetons de Keycloak, sur la pile démarrée par la CI sous Linux (T8) et sur la pile locale (T3, T4).
+- L'auteur d'un mouvement vient du jeton ; un `authorName` envoyé dans la demande est ignoré (T5).
+- Un jeton valide sans rôle reçoit 403, et sans jeton 401 (T3, T4).
+- Le format C# passe sous Linux comme sous Windows (T7, T8).
+- `.env` ne se retrouve pas dans les contextes de construction des images, en local (T6).
+- Les mots de passe jetables sont masqués dans le journal de la CI (T9).
+- Non prouvé : tout ce qui figure en 31.3.
+
+### 31.5 Rejouer la vérification
+
+Depuis la racine du dépôt, dans PowerShell, avec Docker Desktop lancé. Le mot de passe se tape dans la saisie masquée, jamais dans un message. Les lignes se collent une par une.
+
+```
+docker compose up -d sql
+docker compose ps
+```
+
+Répéter `docker compose ps` jusqu'à `healthy` pour `sql`, puis :
+
+```
+docker compose up -d --build
+docker compose ps -a
+$env:STACK_API_URL = 'http://localhost:8081'
+$env:STACK_USER_PASSWORD = [Net.NetworkCredential]::new('', (Read-Host 'Mot de passe des comptes de demonstration' -AsSecureString)).Password
+dotnet test tests/Traceability.StackTests --logger "console;verbosity=normal"
+```
+
+`db-init` et `keycloak-init` doivent être à `Exited (0)`. Le résultat attendu est 19 réussis et 1 ignoré (R09-13), tant que `norole-test` n'existe pas. Pour relire le statut de R07-05 : ajouter `--filter "FullyQualifiedName~R07_05" --logger "console;verbosity=detailed"` et chercher la ligne « R07-05: the API answered ». Pour R09-13, créer le compte avec la commande de l'étape « Create the account norole-test » de `ci.yml` (le mot de passe est celui de `DEMO_USER_PASSWORD`) :
+
+```
+$env:DEMO_USER_PASSWORD = $env:STACK_USER_PASSWORD
+docker compose exec -T -e DEMO_USER_PASSWORD keycloak bash -c 'K=/opt/keycloak/bin/kcadm.sh; C=/tmp/kcadm.config; $K config credentials --server http://localhost:8080 --realm master --user $KC_BOOTSTRAP_ADMIN_USERNAME --password $KC_BOOTSTRAP_ADMIN_PASSWORD --config $C && $K create users -r traceability -s username=norole-test -s enabled=true -s email=norole-test@example.com -s emailVerified=true -s firstName=NoRole -s lastName=Test --config $C && $K set-password -r traceability --username norole-test --new-password $DEMO_USER_PASSWORD --config $C'
+$env:STACK_NOROLE_ACCOUNT = 'yes'
+dotnet test tests/Traceability.StackTests --filter "FullyQualifiedName~R09_13"
+```
+
+Le compte est créé (« Created new user with id … ») et R09-13 réussit. Sans les variables `STACK_*`, les 20 tests sont ignorés. Un `docker compose down` efface la pile, les comptes et les lots créés par les tests.
+
+Dans GitHub : Actions, l'exécution du commit voulu, tâche `stack`, étapes « Create the account norole-test », « Check that .env stays out of the build contexts » et « Run the stack tests ».
