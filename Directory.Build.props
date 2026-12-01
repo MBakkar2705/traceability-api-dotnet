@@ -1,0 +1,18 @@
+<Project>
+
+  <!-- Lot 17b: settings shared by every project. The rules and their exceptions are in .editorconfig. -->
+
+  <PropertyGroup>
+    <!-- Stricter set of the code analysis rules that come with the .NET SDK (the default set is small). -->
+    <AnalysisMode>Recommended</AnalysisMode>
+  </PropertyGroup>
+
+  <!-- CI only (GitHub Actions sets CI=true): a warning fails the build; on a developer's PC it stays a warning.
+       NuGet vulnerability warnings stay warnings: the advisory database changes without any change in the
+       repository, and Dependabot follows them (ADR 0023). -->
+  <PropertyGroup Condition="'$(CI)' == 'true'">
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+  </PropertyGroup>
+
+</Project>

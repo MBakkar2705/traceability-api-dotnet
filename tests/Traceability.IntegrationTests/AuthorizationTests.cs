@@ -35,7 +35,7 @@ public class AuthorizationTests(ApiFixture api)
 
     // The correction routes (lot 12a, and lot 12b for the sheet of a batch): the role supervisor only.
     private static bool IsCorrection(string url) =>
-        url.EndsWith("/replace") || url.EndsWith("/cancel") || url.EndsWith("/correct");
+        url.EndsWith("/replace", StringComparison.Ordinal) || url.EndsWith("/cancel", StringComparison.Ordinal) || url.EndsWith("/correct", StringComparison.Ordinal);
 
     private static async Task<HttpStatusCode> SendAsync(HttpClient client, string method, string url)
     {

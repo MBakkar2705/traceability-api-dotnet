@@ -71,7 +71,7 @@ public class MovementTimeTests(ApiFixture api)
             occurredAt,
         });
 
-    private Task<HttpResponseMessage> ReplaceAsync(
+    private static Task<HttpResponseMessage> ReplaceAsync(
         HttpClient client, string batchCode, long movementId, string stationCode, decimal quantityKg, string occurredAt) =>
         client.PostAsJsonAsync($"/batches/{batchCode}/movements/{movementId}/replace", new
         {
@@ -258,10 +258,10 @@ public class MovementTimeTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var sorting = Movement(await GetBatchJsonAsync(batch), "SORTING");
         Assert.Equal(
-            DateTime.Parse("2026-10-14T07:00:00Z").ToUniversalTime(),
+            DateTime.Parse("2026-10-14T07:00:00Z", CultureInfo.InvariantCulture).ToUniversalTime(),
             sorting.GetProperty("occurredAt").GetDateTime().ToUniversalTime());
         Assert.Equal(
-            DateTime.Parse("2026-10-14T08:00:00Z").ToUniversalTime(),
+            DateTime.Parse("2026-10-14T08:00:00Z", CultureInfo.InvariantCulture).ToUniversalTime(),
             sorting.GetProperty("originalOccurredAt").GetDateTime().ToUniversalTime());
         Assert.Equal(1, sorting.GetProperty("correctionCount").GetInt32());
     }
