@@ -5,6 +5,10 @@
   <PropertyGroup>
     <!-- Stricter set of the code analysis rules that come with the .NET SDK (the default set is small). -->
     <AnalysisMode>Recommended</AnalysisMode>
+
+    <!-- Records the exact version of every package, direct and indirect, in a packages.lock.json
+         next to each project. -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
 
   <!-- CI only (GitHub Actions sets CI=true): a warning fails the build; on a developer's PC it stays a warning.
@@ -13,6 +17,10 @@
   <PropertyGroup Condition="'$(CI)' == 'true'">
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+
+    <!-- A restore that would change a lock file fails instead. To update the lock files after a change
+         of package versions, use the force-evaluate option of dotnet restore (see ADR 0023). -->
+    <RestoreLockedMode>true</RestoreLockedMode>
   </PropertyGroup>
 
 </Project>
