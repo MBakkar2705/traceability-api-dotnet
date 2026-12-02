@@ -51,3 +51,4 @@ Positives :
 ## Notes
 
 - 2026-12-01 (lot 17a) : décisions prises pendant le lot, sur les commits `1ebfd35`, `49dee09` et `f2be32a`. Constat et points non prouvés : [verification.md](../verification.md), section 31.
+- 2026-12-02 (lot 17b) : le contrôle « aucun test ignoré » prévu dans les conséquences est en place : une étape de la tâche `stack` échoue si le total des tests manque, vaut 0 ou diffère du nombre de tests réussis (essayé avec un test sauté : `Total: 20, passed: 19`, la tâche devient rouge). Les points « hors du lot » de cet ADR (`.editorconfig` et analyseurs, couverture, fichiers de verrouillage NuGet) sont réglés par l'[ADR 0023](0023-qualite-du-code-et-ci-reproductible.md) ; constat : [verification.md](../verification.md), section 32.

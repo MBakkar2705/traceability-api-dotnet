@@ -2574,3 +2574,103 @@ dotnet test tests/Traceability.StackTests --filter "FullyQualifiedName~R09_13"
 Le compte est créé (« Created new user with id … ») et R09-13 réussit. Sans les variables `STACK_*`, les 20 tests sont ignorés. Un `docker compose down` efface la pile, les comptes et les lots créés par les tests.
 
 Dans GitHub : Actions, l'exécution du commit voulu, tâche `stack`, étapes « Create the account norole-test », « Check that .env stays out of the build contexts » et « Run the stack tests ».
+
+## 32. Lot 17b : qualité du code et CI reproductible
+
+Écrit le 2026-12-02, après les essais, sur les commits de la branche `feature/lot-17b-qualite` (`c874589`, `91096e4`, `50bfd58`, puis la documentation). Les essais locaux du verrouillage et de l'image Docker datent du 2026-12-01, sur un PC Windows avec Docker Desktop ; la mesure du code non corrigé a été refaite le 2026-12-02, avec les fichiers finaux, ainsi que les exécutions n° 175 à 178 de la CI. Les exécutions de la CI de la pull request et de `main` après la fusion sont relevées en 32.2 par la pull request de suivi `docs/lot-17b-ci`, dont les propres exécutions ne sont pas relevées. Tout ce qui figure en 32.2 a été vu ; ce qui ne l'a pas été est en 32.3, avec sa raison.
+
+### 32.1 Ce qui est fait
+
+- **Les règles** : `.editorconfig` à la racine (4 espaces, ligne finale, `using` groupés) et trois règles d'analyse désactivées pour un dossier, chacune avec sa raison dans le fichier : `CA1707` et `CA1711` dans `tests/`, `CA1848` dans `src/`.
+- **Les réglages communs** : `Directory.Build.props` à la racine. `AnalysisMode` à `Recommended` ; `RestorePackagesWithLockFile` ; sous `CI=true` seulement, `TreatWarningsAsErrors` (sauf `NU1901` à `NU1904`) et `RestoreLockedMode`.
+- **Le code des tests** : 10 avertissements sur 8 lignes de 4 fichiers corrigés (`AuthorizationTests.cs`, `CorrectionsTests.cs`, `MovementTimeTests.cs`, `StackSupport.cs`) : culture ou comparaison ordinale, une méthode rendue `static`. Le comportement ne change pas. `src/` : aucune correction.
+- **Cinq fichiers `packages.lock.json`**, paquets directs et indirects : `Traceability.Api` 3 et 17, `Traceability.Data` 2 et 22, `UnitTests` 4 et 38, `IntegrationTests` 5 et 32, `StackTests` 3 et 10.
+- **Le `Dockerfile`** : copie les fichiers de verrouillage de `src/Traceability.Api` et `src/Traceability.Data`, et restaure avec `--locked-mode`.
+- **`ci.yml`** : dans `backend`, `dotnet test` projet par projet, avec `coverlet` pour les tests unitaires et d'intégration, et une étape qui écrit le tableau de couverture dans le résumé du job (`.github/scripts/coverage-summary.py`) ; dans `stack`, la sortie des tests est gardée et une étape échoue si un test est sauté ; commentaires mis à jour.
+- **Reports du lot 17a** : réglés (`.editorconfig` et analyseurs, rapport de couverture, fichiers de verrouillage NuGet, contrôle « aucun test ignoré »).
+- **Les décisions** sont dans l'[ADR 0023](adr/0023-qualite-du-code-et-ci-reproductible.md), et une note datée de l'[ADR 0022](adr/0022-recette-automatisee.md) reprend le contrôle des tests ignorés.
+
+### 32.2 Liste de contrôle
+
+| N° | Point | Résultat |
+|---|---|---|
+| T1 | Compilation d'une copie du code non corrigé, avec les fichiers finaux (`.editorconfig`, `Directory.Build.props`) et `CI=true` | Code de sortie 1 : 10 erreurs distinctes sur 8 lignes de 4 fichiers de tests (6 `CA1305`, 3 `CA1310`, 1 `CA1822`), 0 avertissement. Aucune dans `src/`. |
+| T2 | Le même code sans `CI` | Les mêmes lignes restent des avertissements, la compilation réussit. |
+| T3 | `dotnet format Traceability.slnx --verify-no-changes --no-restore` sous Windows, avec l'`.editorconfig` minimal | Code de sortie 0. |
+| T4 | Premier `dotnet restore Traceability.slnx` après l'ajout de `RestorePackagesWithLockFile` | « Restauration terminée » et aucun fichier créé : `dotnet msbuild -getProperty:RestorePackagesWithLockFile` affichait l'erreur MSB4024, le commentaire de `Directory.Build.props` contenant deux tirets, interdits dans un commentaire XML. Après la correction, la propriété vaut `true` et le restore crée les 5 fichiers. |
+| T5 | Copie, `CI=true`, dossiers `obj/` supprimés, fichiers à jour : `dotnet restore Traceability.slnx` | Code 0 ; le fichier de `Data` est identique à celui du dépôt. |
+| T6 | Même copie : dans le fichier de `Data`, `"requested": "[10.0.13, )"` changé en `"[10.0.12, )"` à la main, `obj/` supprimés | Code 1, `NU1004` : la version de `System.Security.Cryptography.Pkcs` « a changé » de `[10.0.12, )` à `[10.0.13, )`, le fichier n'est pas cohérent avec le projet, la restauration ne peut pas se faire en mode verrouillé. Le message nomme l'option `--force-evaluate`. |
+| T7 | Même changement, mais avec `obj/` présent | « Tous les projets sont à jour pour la restauration », code 0 : le restore ne relit pas les fichiers de verrouillage. Le contrôle ne joue donc que sur une machine propre, comme le runner de la CI. |
+| T8 | Sans `CI`, `dotnet restore Traceability.slnx` après le changement de T6 | Code 0 ; le fichier est réécrit, identique à celui du dépôt. |
+| T9 | `docker build` du dépôt (serveur Docker 29.6.1) | Code 0, image construite. |
+| T10 | `docker build` dans la copie, avec la version changée à la main dans le fichier de `Data` | Code 1 : `NU1004`, à l'étape `RUN dotnet restore ... --locked-mode` (`Dockerfile:18`). |
+| T11 | CI de la branche, commit `91096e4` | Exécution n° 175 (push) : quatre tâches vertes, 2 min 12 s. Étape `Build` de `backend` : 5 projets restaurés, `0 Warning(s)`, `0 Error(s)`. Le restore verrouillé est accepté sur le runner Linux avec des fichiers générés sous Windows. |
+| T12 | CI de la branche, commit `50bfd58` | Exécution n° 176 (push) : quatre tâches vertes, 2 min 1 s (`backend` 1 min 21 s, `stack` 1 min 57 s). Tableau du résumé de `backend` : `UnitTests`, `Traceability.Api` 170 lignes sur 1078 (15,8 %), `Traceability.Data` 0 sur 289 (0,0 %), total 170 sur 1367 (12,4 %) ; `IntegrationTests`, `Traceability.Api` 504 sur 1078 (46,8 %), `Traceability.Data` 275 sur 289 (95,2 %), total 779 sur 1367 (57,0 %). Dans `stack`, l'étape de contrôle est verte : `Total: 20, passed: 20`. |
+| T13 | Essai jetable : branche `essai/stack-skip` (commit `069a34a`), `STACK_NOROLE_ACCOUNT` retirée de l'étape des tests de la pile, qui laisse un test sauté | Exécution n° 177 : `stack` rouge, les trois autres tâches vertes. « Run the stack tests » est verte ; « Check that no stack test was skipped » est rouge : `Total: 20, passed: 19`, puis « A stack test was skipped or failed to run, or no test was played. ». Sans le contrôle, cette exécution serait verte. |
+| T14 | Essai jetable : branche `essai/lock-mismatch` (commit `377993d`), même version changée à la main dans le fichier de `Data` | Exécution n° 178 : `backend`, `docker` et `stack` rouges, `frontend` vert. `NU1004` lu à l'étape `Build` de `backend`, à « Build the API image » de `docker` et à « Start the stack » de `stack`, avec le même message qu'en T6. Les étapes de `backend` après `Build` (format, tests, couverture) sont sautées. Les deux branches d'essai ont été supprimées ensuite. |
+| T15 | Recherche de `eyJ`, `password` et `secret` dans les lignes ajoutées depuis `main` (code, `ci.yml`, fichiers de verrouillage, documentation) | Aucun `eyJ`. Une seule occurrence de `secret`, dans une phrase de l'ADR 0023 (« un secret de plus »), jamais une valeur. |
+
+### 32.3 Ce qui n'est pas essayé
+
+Chaque point dit ce qui n'est pas fait, pourquoi, et comment cela se traiterait en production.
+
+- **Dependabot et les fichiers de verrouillage.** Aucune pull request NuGet de Dependabot n'a été ouverte depuis le lot, et on ne peut pas la provoquer : on ne sait donc pas si Dependabot met à jour les fichiers. S'il ne le fait pas, la CI de sa pull request échoue en `NU1004` (T6, T14) : rien ne passe en silence, et le remède se fait sur la branche (`dotnet restore`, puis commit, T8). Constat à la première de ces pull requests. En production : une étape automatique qui régénère les fichiers sur les branches de Dependabot, ou une règle de revue qui l'exige.
+- **Un paquet dont le contenu change sous le même numéro de version.** Les fichiers gardent l'empreinte de chaque paquet, mais un échec par empreinte n'est pas provoqué : il faudrait un faux dépôt de paquets. Ce que T6 et T14 montrent, c'est l'échec quand la version demandée change. En production : un miroir interne des paquets, géré par l'organisation, comme source unique de la CI.
+- **Le total unitaires + intégration, et un seuil.** Les deux séries se recouvrent (une même ligne peut être jouée par les deux) : les additionner la compterait deux fois, et les fusionner demande un outil de plus. Le tableau donne donc deux séries, sans seuil. En production : fusion des rapports, seuil sur le total, suivi à chaque pull request.
+- **Le cas « aucun test joué » en CI.** Il n'est essayé que sur des journaux écrits à la main, hors du dépôt (aucun test, total à 0, 18 réussis sur 20) : le contrôle y échoue dans les trois cas. En CI, seul le cas « un test sauté » est vu (T13). En production : une casse volontaire jouée à chaque modification de la tâche.
+- **Le texte de la console.** Le contrôle lit les lignes `Total tests:` et `Passed:` de `dotnet test`, vues dans le journal de la tâche `stack`. Un autre SDK pourrait changer ce texte : l'étape échouerait avec `Total: none` (cas essayé sur un journal écrit à la main), mais cela n'est pas vu avec un autre SDK. En production : lire un rapport structuré (TRX) plutôt que la console.
+- **Le graphe de dépendances de GitHub.** Il montre `Microsoft.Data.SqlClient` 7.1.2, lu dans `src/Traceability.Data/Traceability.Data.csproj`. Que les fichiers de verrouillage y fassent apparaître aussi les paquets indirects n'est pas relevé : à observer après la fusion.
+- **Les avertissements sur le PC.** Ils ne bloquent pas (T2) : un avertissement peut être commité, la CI l'arrête (T1). C'est le choix du lot. En production : le même, ou un contrôle avant le commit.
+- **La couverture de la pile et du SQL.** Les tests de la pile appellent l'API par HTTP : leur couverture n'est pas mesurée, ni celle des procédures SQL. En production : un collecteur attaché au processus de l'API pendant les tests de la pile ; pour le SQL, les scripts de tests restent la preuve.
+- **Hors de ce lot** : le lot 18 (refonte du README et de la documentation), puis la version `v1.0.0`.
+
+### 32.4 Ce qui est prouvé
+
+- Un avertissement du compilateur fait échouer la compilation sous `CI=true`, et pas sans (T1, T2).
+- Le code actuel compile sans avertissement et passe la vérification du format, sous Linux comme sous Windows (T3, T11, T12).
+- Le restore verrouillé réussit avec des fichiers à jour et échoue avec `NU1004` quand un fichier est incohérent : sur le PC dans une copie (T5, T6), dans l'image Docker (T9, T10) et dans trois tâches de la CI (T14). Les fichiers générés sous Windows sont acceptés par le runner Linux (T11, T12).
+- Le contrôle du restore ne joue que sur une machine propre (T7).
+- Le tableau de couverture s'affiche à chaque exécution de `backend` (T12).
+- Un test de la pile sauté fait échouer `stack` (T13).
+- Non prouvé : tout ce qui figure en 32.3.
+
+### 32.5 Rejouer la vérification
+
+Depuis la racine du dépôt, dans PowerShell. Les essais qui modifient un fichier se font dans une copie jetable du dépôt (sans `web/node_modules`), jamais dans le dépôt. Les lignes se collent une par une.
+
+Compilation stricte, comme la CI :
+
+```
+$env:CI = 'true'
+dotnet build Traceability.slnx
+Remove-Item Env:CI
+```
+
+Le résultat attendu sur le code actuel est `0 Avertissement(s)` et `0 Erreur(s)`. Pour voir un avertissement bloquer, retirer dans la copie le `StringComparison` d'un `EndsWith` de `AuthorizationTests.cs` : `CA1310` est une erreur avec `CI=true`, un avertissement sans.
+
+Fichiers de verrouillage, dans la copie :
+
+```
+$f = 'src\Traceability.Data\packages.lock.json'
+(Get-Content $f -Raw).Replace('"requested": "[10.0.13, )"','"requested": "[10.0.12, )"') | Set-Content $f -NoNewline
+Get-ChildItem -Recurse -Directory -Filter obj | Remove-Item -Recurse -Force
+$env:CI = 'true'
+dotnet restore Traceability.slnx
+Remove-Item Env:CI
+```
+
+Le résultat attendu est `NU1004`. Pour réparer le fichier : `dotnet restore Traceability.slnx` sans `CI` (ou l'option `--force-evaluate`). Après un vrai changement de version dans un `.csproj`, ce même restore met à jour les fichiers de verrouillage, qui se commitent avec lui.
+
+Image Docker, dans la copie dont le fichier est modifié comme ci-dessus : `docker build -t trace-essai .` échoue à l'étape `RUN dotnet restore ... --locked-mode`. Avec le fichier d'origine, il réussit ; `docker rmi trace-essai` supprime ensuite l'image.
+
+Couverture sur le PC (avec Python ; la CI utilise `python3`, un PC peut demander `python` ou `py`) :
+
+```
+dotnet test tests/Traceability.UnitTests --collect:"XPlat Code Coverage" --results-directory "$env:TEMP\cov\UnitTests"
+dotnet test tests/Traceability.IntegrationTests --collect:"XPlat Code Coverage" --results-directory "$env:TEMP\cov\IntegrationTests"
+python .github/scripts/coverage-summary.py "$env:TEMP\cov"
+```
+
+Les tests d'intégration demandent l'API arrêtée et `ConnectionStrings__Test`.
+
+Dans GitHub : Actions, l'exécution voulue. Le tableau de couverture est dans le résumé du run, bloc « backend summary ». Le contrôle des tests sautés est l'étape « Check that no stack test was skipped » de la tâche `stack`.
