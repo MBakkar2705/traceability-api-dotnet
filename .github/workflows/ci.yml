@@ -5,11 +5,14 @@ name: CI
 #              container (SQL authentication), replays the stored procedure test scripts
 #              006 and 012 (lot 9), creates the limited API account and checks its rights
 #              (023 to 025, lot 16a), creates the SQL Server audit and checks it (026 and 028,
-#              lot 16b), then runs the C# tests with the API connected to it.
+#              lot 16b), then runs the C# tests with the API connected to it. Lot 17b: the unit and
+#              integration tests also record the C# lines they run; the job summary shows a table of it
+#              (no threshold).
 #   frontend - lint, build and tests of the web interface.
 #   docker   - builds the API image with the Dockerfile (lot 9). Nothing is published, no secret is used.
 #   stack    - lot 17a: starts the Docker Compose stack with throwaway passwords, creates the account
 #              norole-test and replays 20 recipe scenarios with real Keycloak tokens (tests/Traceability.StackTests).
+#              Lot 17b: the job fails if one of these tests is skipped or if none is played.
 # The runner is pinned to ubuntu-24.04 instead of ubuntu-latest (see docs/verification.md, section 14).
 # The actions are pinned by commit hash (lot 9); the comment after each hash gives the version.
 # Lot 15: the SQL Server image is pinned by tag and digest, like in compose.yaml.
@@ -189,10 +192,12 @@ jobs:
         run: sqlcmd -C -S localhost,1433 -U sa -b -i "$RUNNER_TEMP/db/028_check_audit.sql"
 
       - name: Build
+        # Lot 17b: GitHub sets CI=true. Directory.Build.props then turns warnings into errors and locks the
+        # package restore to the packages.lock.json files.
         run: dotnet build Traceability.slnx
 
       - name: Check the C# format
-        # Lot 17a: fails if dotnet format would change a file (no .editorconfig yet: default rules).
+        # Lot 17a: fails if dotnet format would change a file. Since lot 17b it follows the rules of .editorconfig.
         run: dotnet format Traceability.slnx --verify-no-changes --no-restore
 
       - name: Test
@@ -202,7 +207,14 @@ jobs:
         run: |
           # The API under test connects with the limited account.
           export ConnectionStrings__Test="Server=localhost,1433;Database=TraceabilityTest;User Id=traceability_api;Password=${API_DB_PASSWORD};TrustServerCertificate=True"
-          dotnet test Traceability.slnx --no-build
+          # Lot 17b: the unit and integration tests also record the C# lines they run (coverlet), in one folder per
+          # test project. The stack tests have no collector and skip themselves here: they run in the stack job.
+          dotnet test tests/Traceability.UnitTests --no-build --collect:"XPlat Code Coverage" --results-directory "$RUNNER_TEMP/coverage/UnitTests"
+          dotnet test tests/Traceability.IntegrationTests --no-build --collect:"XPlat Code Coverage" --results-directory "$RUNNER_TEMP/coverage/IntegrationTests"
+          dotnet test tests/Traceability.StackTests --no-build
+
+      - name: Show the C# coverage in the job summary
+        run: python3 .github/scripts/coverage-summary.py "$RUNNER_TEMP/coverage" >> "$GITHUB_STEP_SUMMARY"
 
   frontend:
     runs-on: ubuntu-24.04
@@ -331,7 +343,21 @@ jobs:
         env:
           STACK_API_URL: http://localhost:8081
           STACK_NOROLE_ACCOUNT: "yes"
-        run: dotnet test tests/Traceability.StackTests --logger "console;verbosity=detailed"
+        run: |
+          # Lot 17b: the output is also kept in a file, for the next step. pipefail: a failing test still fails the step.
+          set -o pipefail
+          dotnet test tests/Traceability.StackTests --logger "console;verbosity=detailed" | tee "$RUNNER_TEMP/stack-tests.log"
+
+      - name: Check that no stack test was skipped
+        run: |
+          log="$RUNNER_TEMP/stack-tests.log"
+          total=$(grep -E '^Total tests: ' "$log" | grep -oE '[0-9]+' | head -n 1)
+          passed=$(grep -E '^ *Passed: ' "$log" | grep -oE '[0-9]+' | head -n 1)
+          echo "Total: ${total:-none}, passed: ${passed:-none}"
+          if [ -z "$total" ] || [ "$total" -eq 0 ] || [ "$total" != "${passed:-}" ]; then
+            echo "::error::A stack test was skipped or failed to run, or no test was played."
+            exit 1
+          fi
 
       - name: Show the container logs after a failure
         # All four passwords are masked, so GitHub replaces them by *** if one appears in a log.
