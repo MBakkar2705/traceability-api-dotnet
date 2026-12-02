@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -202,10 +203,10 @@ public class CorrectionsTests(ApiFixture api)
         Assert.Equal(475m, sorting.GetProperty("quantityKg").GetDecimal());
         Assert.Equal(480m, sorting.GetProperty("originalQuantityKg").GetDecimal());
         Assert.Equal(
-            DateTime.Parse("2026-10-14T07:30:00Z").ToUniversalTime(),
+            DateTime.Parse("2026-10-14T07:30:00Z", CultureInfo.InvariantCulture).ToUniversalTime(),
             sorting.GetProperty("occurredAt").GetDateTime().ToUniversalTime());
         Assert.Equal(
-            DateTime.Parse("2026-10-14T08:00:00Z").ToUniversalTime(),
+            DateTime.Parse("2026-10-14T08:00:00Z", CultureInfo.InvariantCulture).ToUniversalTime(),
             sorting.GetProperty("originalOccurredAt").GetDateTime().ToUniversalTime());
         Assert.Equal(1, sorting.GetProperty("correctionCount").GetInt32());
         Assert.False(sorting.GetProperty("isCancelled").GetBoolean());

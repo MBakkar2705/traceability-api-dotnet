@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -51,9 +52,9 @@ public sealed class StackFactAttribute : FactAttribute
 
 internal static class Days
 {
-    public static string Yesterday => DateTime.UtcNow.AddDays(-1).ToString("yyyy-MM-dd");
+    public static string Yesterday => DateTime.UtcNow.AddDays(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
-    public static string TwoDaysAgo => DateTime.UtcNow.AddDays(-2).ToString("yyyy-MM-dd");
+    public static string TwoDaysAgo => DateTime.UtcNow.AddDays(-2).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 }
 
 // A real token asked to Keycloak with the password grant of the client traceability-trial, like

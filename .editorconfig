@@ -1,0 +1,20 @@
+# Lot 17b: these rules are the ones the code already follows. Nothing here asks for a rewrite.
+root = true
+
+[*.cs]
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+# The code keeps all its using directives together, in alphabetical order.
+dotnet_separate_import_directive_groups = false
+
+# Test names are sentences that start with the scenario identifier (for example R09_01):
+# they contain underscores on purpose.
+[tests/**.cs]
+dotnet_diagnostic.CA1707.severity = none
+# xUnit collection definitions are named after what they group (ApiCollection).
+dotnet_diagnostic.CA1711.severity = none
+
+# Advice for logging in hot paths; the exception handler logs a rare error.
+[src/**.cs]
+dotnet_diagnostic.CA1848.severity = none

@@ -10,11 +10,12 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0.404@sha256:8c6edfb26c85153f236d26efebd9ad349aec403583f343f201ee67838b23658d AS build
 WORKDIR /src
 
-# Copy the project files first and restore the packages: Docker keeps this step in its
-# cache as long as the package list does not change.
-COPY src/Traceability.Api/Traceability.Api.csproj src/Traceability.Api/
-COPY src/Traceability.Data/Traceability.Data.csproj src/Traceability.Data/
-RUN dotnet restore src/Traceability.Api/Traceability.Api.csproj
+# Copy the project files and their lock files first and restore the packages: Docker keeps this step
+# in its cache as long as the package list does not change. Lot 17b: the restore runs in locked mode,
+# so the image gets exactly the packages recorded in the lock files, or the build fails.
+COPY src/Traceability.Api/Traceability.Api.csproj src/Traceability.Api/packages.lock.json src/Traceability.Api/
+COPY src/Traceability.Data/Traceability.Data.csproj src/Traceability.Data/packages.lock.json src/Traceability.Data/
+RUN dotnet restore src/Traceability.Api/Traceability.Api.csproj --locked-mode
 
 # Then copy the code and publish the API.
 COPY src/ src/
