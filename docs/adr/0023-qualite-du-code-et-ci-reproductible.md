@@ -48,3 +48,4 @@ Positives :
 ## Notes
 
 - 2026-12-02 (lot 17b) : décisions prises pendant le lot, sur les commits `c874589`, `91096e4` et `50bfd58`. Constat et points non essayés : [verification.md](../verification.md), section 32.
+- 2026-12-02 (lot 17b, fusion) : fusionné par la pull request n° 58 (commit `fe3cde8`) ; CI de la pull request et de `main` vertes : [verification.md](../verification.md), section 32, T16 et T17.
