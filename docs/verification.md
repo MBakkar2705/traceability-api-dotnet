@@ -1670,14 +1670,9 @@ Le premier ne doit montrer, hors de `web/package-lock.json` (empreintes `sha512-
 
 ### 21.1 Ce qui est essayé
 
-- Chaque mouvement enregistre son auteur : `AuthorId` (identifiant stable du compte, champ `sub` du jeton, 64 caractères au plus) et `AuthorName` (nom d'utilisateur au moment de la saisie, champ `preferred_username`, 100 caractères au plus). Les deux colonnes sont obligatoires, sans valeur par défaut, et chacune a une contrainte `CHECK` (ni vide, ni espaces seulement).
-- Les anciens mouvements reçoivent une valeur de remplacement : `AuthorId` = `00000000-0000-0000-0000-000000000000`, `AuthorName` = `Initial_User`. L'interface affiche « Données initiales » à la place de `Initial_User`.
-- `CreateBatch` et `AddMovement` prennent deux paramètres, `@AuthorId` et `@AuthorName`. Les erreurs 50405 (auteur vide) et 50406 (auteur trop long) sont contrôlées en premier ; l'API les traduit en 400, comme les autres erreurs 504xx.
-- L'API lit l'auteur dans le jeton déjà validé, jamais dans le corps de la requête. `MapInboundClaims` est réglé à `false` : les champs gardent le nom qu'ils ont dans le jeton. Un jeton valide sans `sub` ou sans `preferred_username` ne peut pas écrire : réponse 403.
-- `GetBatch` et l'API renvoient seulement le nom de l'auteur ; l'identifiant ne sort pas de la base. Tous les rôles qui lisent voient le nom.
-- L'interface ajoute une colonne « Auteur » au tableau des mouvements d'un lot.
-- La base existante est mise à niveau par `database/018_add_movement_author.sql` (une transaction, essai à blanc possible) ; les bases neuves reçoivent les colonnes par `002`.
-- Les tests automatiques remplacent l'authentification et donnent l'identité par des en-têtes de test ; la vraie lecture du jeton est essayée à la main avec Keycloak.
+Chaque mouvement enregistre son auteur (`AuthorId` et `AuthorName`), lu par l'API dans le jeton déjà validé et jamais dans le corps de la requête ; un jeton valide sans `sub` ou sans `preferred_username` ne peut pas écrire : réponse 403. Les anciens mouvements reçoivent une valeur de remplacement (`Initial_User`, affiché « Données initiales »). `CreateBatch` et `AddMovement` prennent deux paramètres de plus, `@AuthorId` et `@AuthorName`, avec les erreurs 50405 (auteur vide) et 50406 (auteur trop long), traduites en 400. `GetBatch` et l'API renvoient seulement le nom de l'auteur ; l'identifiant ne sort pas de la base, et tous les rôles qui lisent voient le nom. L'interface ajoute une colonne « Auteur » au tableau des mouvements d'un lot. La base existante est mise à niveau par `database/018_add_movement_author.sql` (une transaction, essai à blanc possible) ; les bases neuves reçoivent les colonnes par `002`. Les colonnes, les valeurs, les contraintes et les choix sont dans l'[ADR 0015](adr/0015-auteur-des-mouvements.md).
+
+Les tests automatiques remplacent l'authentification et donnent l'identité par des en-têtes de test ; la vraie lecture du jeton est essayée à la main avec Keycloak.
 
 ### 21.2 Liste de contrôle
 
