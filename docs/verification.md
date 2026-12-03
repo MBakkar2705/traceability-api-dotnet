@@ -1546,16 +1546,9 @@ Le premier ne doit montrer, hors de `web/package-lock.json` (empreintes `sha512-
 
 ### 20.1 Ce qui est essayé
 
-- La connexion de l'utilisateur dans l'interface, avec le flux code d'autorisation et PKCE (méthode S256), par la bibliothèque `oidc-client-ts` 3.5.0 (Node 18 ou plus). Le flux « mot de passe direct » n'est jamais utilisé par l'interface.
-- Un client Keycloak propre à l'interface, `traceability-web`, dans `identity/traceability-realm.json` : public, flux standard activé, flux « mot de passe direct » désactivé, adresse de retour `http://localhost:5173/auth/callback`, origine `http://localhost:5173`, PKCE exigé, même mappeur d'audience que `traceability-trial` (`aud` contient `traceability-api`).
-- Un écran de connexion à un seul bouton : tant que personne n'est connecté, l'interface n'appelle pas l'API. Le bouton envoie l'utilisateur à Keycloak ; la page `/auth/callback` reçoit son retour.
-- Le jeton est gardé en mémoire seulement (aucun `localStorage` ni `sessionStorage` pour l'utilisateur et ses jetons) : recharger la page déconnecte. La bibliothèque garde pendant la redirection, dans le `localStorage`, l'état de la demande de connexion (réglage par défaut de la bibliothèque).
-- Le renouvellement automatique de la bibliothèque, réglé à son défaut : une minute avant l'expiration du jeton, qui dure 300 secondes.
-- L'interface envoie `Authorization: Bearer …` à l'API (un seul endroit : `web/src/api/client.ts`). La règle CORS de l'API (Development seulement) accepte en plus l'en-tête `Authorization`.
-- Les rôles, lus dans la charge utile du jeton (`realm_access.roles`) sans en vérifier la signature : seule l'API la vérifie et décide. Un utilisateur sans le rôle `writer` ne voit ni les boutons ni les formulaires d'écriture, et les pages `/new-farm`, `/new-batch` et `/new-station` affichent un message à leur place. Ce masquage est un confort : l'API refuse l'écriture (403) quoi que fasse l'interface.
-- Deux messages en français : 401 (connexion absente ou expirée) et 403 (droit insuffisant).
-- Les tests automatiques simulent l'utilisateur connecté (aucun Keycloak, aucune bibliothèque réelle) : ils contrôlent ce que l'interface fait d'un `reader`, d'un `writer` ou de personne, pas le flux PKCE. Un test C# contrôle que l'API accepte `Authorization` dans la pré-vérification CORS.
-- La vraie connexion est essayée à la main avec Keycloak : dans Docker d'abord, puis les contrôles principaux sous Windows. L'API des essais est lancée sur la base `TraceabilityTest`.
+La connexion de l'utilisateur dans l'interface, avec le flux code d'autorisation et PKCE (méthode S256), par la bibliothèque `oidc-client-ts` 3.5.0 (Node 18 ou plus), avec un client Keycloak propre à l'interface, `traceability-web`, dans `identity/traceability-realm.json`. Le jeton est gardé en mémoire seulement : recharger la page déconnecte. Les rôles sont lus dans la charge utile du jeton (`realm_access.roles`) sans en vérifier la signature ; seule l'API la vérifie et décide, donc le masquage des boutons et des pages d'écriture (`/new-farm`, `/new-batch` et `/new-station`) pour un utilisateur sans le rôle `writer` est un confort : l'API refuse l'écriture (403) quoi que fasse l'interface. Les réglages du client, le renouvellement automatique, les messages et les choix sont dans l'[ADR 0014](adr/0014-connexion-dans-l-interface-web-pkce-et-jeton-en-memoire.md).
+
+Les tests automatiques simulent l'utilisateur connecté (aucun Keycloak, aucune bibliothèque réelle) : ils contrôlent ce que l'interface fait d'un `reader`, d'un `writer` ou de personne, pas le flux PKCE. Un test C# contrôle que l'API accepte `Authorization` dans la pré-vérification CORS. La vraie connexion est essayée à la main avec Keycloak : dans Docker d'abord, puis les contrôles principaux sous Windows. L'API des essais est lancée sur la base `TraceabilityTest`.
 
 ### 20.2 Liste de contrôle
 
