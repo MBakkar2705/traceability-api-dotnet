@@ -2402,12 +2402,14 @@ Dans GitHub : Actions, l'exécution du commit voulu, tâche `backend`, étapes �
 
 ### 30.1 Ce qui est fait
 
-- **Un audit SQL Server vers un fichier** : `database/026_create_audit.sql` crée l'audit de serveur `TraceabilityAudit` (fichiers de 10 Mo dans `/var/opt/mssql/log/`, nombre de fichiers non plafonné, `ON_FAILURE = CONTINUE`), une spécification de serveur (changements d'audit, de rôles de serveur et de droits de serveur) et une spécification de base (`INSERT`, `UPDATE` et `DELETE` sur les trois journaux, pour `public`, et les changements d'utilisateurs, de droits, de rôles et d'objets de la base). Le script est rejouable : ce qui existe est gardé.
-- **Un script de lecture**, `database/027_read_audit.sql` : il lit les fichiers d'audit avec `sys.fn_get_audit_file` et affiche l'heure, le compte, l'action, le résultat, l'objet et le texte de l'instruction. Il ne fait que lire.
-- **Un script de contrôle**, `database/028_check_audit.sql` : il joue 11 actes, attend que le dernier apparaisse dans le fichier (30 secondes au plus), cherche chaque acte par le texte de son instruction et lève une erreur (`RAISERROR`) si l'un manque. Avec `RemoveAudit` sur `YES`, il supprime ensuite les objets d'audit de `026`. Les actes : 4 actes de `sa` sur les journaux (`UPDATE` sur chacune des trois tables, `DELETE`, tous avec `WHERE 1 = 0`), `CREATE USER`, `GRANT` et `REVOKE` sur un utilisateur de test, `CREATE TABLE` et `DROP TABLE` d'une table sonde, et un `UPDATE` et un `DELETE` refusés au compte `traceability_api` (`EXECUTE AS USER`).
+Le lot 16b ajoute l'audit SQL Server `TraceabilityAudit`, écrit dans un fichier, avec trois scripts : `database/026_create_audit.sql` (création, rejouable), `database/027_read_audit.sql` (lecture) et `database/028_check_audit.sql` (contrôle). Le périmètre audité, ce qui est conservé et ce qui reste à décider en production sont dans la décision de l'[ADR 0021](adr/0021-audit-sql-server.md). Une note datée de l'[ADR 0020](adr/0020-compte-limite-pour-l-api.md) reprend les raisons de l'écart des déclencheurs et du ledger au lot 16a.
+
+Ce que l'ADR ne dit pas :
+
+- **`027`** affiche l'heure, le compte, l'action, le résultat, l'objet et le texte de l'instruction. Il ne fait que lire.
+- **`028`** attend que le dernier acte apparaisse dans le fichier (30 secondes au plus), cherche chaque acte par le texte de son instruction et lève une erreur (`RAISERROR`) si l'un manque. Avec `RemoveAudit` sur `YES`, il supprime ensuite les objets d'audit de `026`. Les 11 actes : 4 actes de `sa` sur les journaux (`UPDATE` sur chacune des trois tables, `DELETE`, tous avec `WHERE 1 = 0`), `CREATE USER`, `GRANT` et `REVOKE` sur un utilisateur de test, `CREATE TABLE` et `DROP TABLE` d'une table sonde, et un `UPDATE` et un `DELETE` refusés au compte `traceability_api` (`EXECUTE AS USER`).
 - **La pile Docker Compose** : `docker/db-init.sh` appelle `026` en dernier, après les données de démonstration, dans les deux cas (base neuve ou déjà remplie).
 - **La CI** : deux étapes de `ci.yml`, « Create the audit (026) » et « Run 028 (audit checks) », entre « Run 025 » et « Build ». Les copies temporaires de `026` et `028` portent `TraceabilityTest` ; `028` a `RemoveAudit` sur `YES`, de sorte que l'audit n'est pas actif pendant `dotnet test` (changement de `ci.yml` autorisé nommément pour ce lot).
-- **Les décisions** sont dans l'[ADR 0021](adr/0021-audit-sql-server.md), et une note datée de l'[ADR 0020](adr/0020-compte-limite-pour-l-api.md) reprend les raisons de l'écart des déclencheurs et du ledger au lot 16a.
 
 ### 30.2 Liste de contrôle
 
