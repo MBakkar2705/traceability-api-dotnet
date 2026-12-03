@@ -2493,13 +2493,14 @@ Dans GitHub : Actions, l'exécution du commit voulu, tâche `backend`, étapes �
 
 ### 31.1 Ce qui est fait
 
-- **Un projet de tests**, `tests/Traceability.StackTests` (xUnit 2.9.3, net10.0), dans `Traceability.slnx`, sans référence aux autres projets. `StackSupport.cs` lit les réglages dans l'environnement, ignore les tests quand la pile n'est pas indiquée, demande les jetons et appelle l'API ; `TokenTests.cs` (R99), `AuthorTests.cs` (R07) et `RolesTests.cs` (R09) portent les scénarios. R07 et R09 préparent leur lot dans une fixture, parce que xUnit ne garantit pas l'ordre des tests d'une classe.
-- **20 scénarios**, tous par l'API : R99-01, R99-02, R07-01, R07-02, R07-03, R07-05 et R09-01 à R09-14. R09-13 demande le compte `norole-test` et s'ignore sans `STACK_NOROLE_ACCOUNT` à `yes`.
-- **La tâche `stack` de `ci.yml`** (30 minutes au plus) : quatre mots de passe jetables écrits dans `.env`, SQL Server démarré seul et attendu « healthy », `docker compose up -d --build`, création de `norole-test` avec `kcadm.sh`, contrôle que `.env` reste hors des contextes de construction, tests, journaux des conteneurs en cas d'échec.
-- **Durcissements de `ci.yml`** : `persist-credentials: false` sur les quatre `checkout`, trois essais de l'installation de `sqlcmd`, étape « Check the C# format » dans `backend`.
-- **Le cahier** : une section 20 liste les 20 scénarios et leurs adaptations. Il reste à 138 scénarios, avec les statuts des essais à la main.
+Le lot 17a ajoute le projet de tests `tests/Traceability.StackTests` (20 scénarios du cahier, tous par l'API, avec de vrais jetons de Keycloak), la tâche `stack` de `ci.yml` qui les rejoue sur la pile Docker Compose, des durcissements de `ci.yml` et une section 20 dans le cahier de recette. Le choix des 20 scénarios, la tâche et leurs raisons sont dans la décision de l'[ADR 0022](adr/0022-recette-automatisee.md). Une note datée de l'[ADR 0019](adr/0019-chaine-d-approvisionnement.md) reprend le changement pour la précaution de Dependabot.
+
+Ce que l'ADR ne dit pas :
+
+- **Le projet de tests** : xUnit 2.9.3, net10.0, dans `Traceability.slnx`. `StackSupport.cs` lit les réglages dans l'environnement, ignore les tests quand la pile n'est pas indiquée, demande les jetons et appelle l'API ; `TokenTests.cs` (R99), `AuthorTests.cs` (R07) et `RolesTests.cs` (R09) portent les scénarios. R07 et R09 préparent leur lot dans une fixture, parce que xUnit ne garantit pas l'ordre des tests d'une classe. R09-13 s'ignore sans `STACK_NOROLE_ACCOUNT` à `yes`.
+- **La tâche `stack`** dure 30 minutes au plus ; ses quatre mots de passe jetables sont écrits dans `.env`.
+- **Durcissements de `ci.yml`** : `persist-credentials: false` sur les quatre `checkout`, étape « Check the C# format » dans `backend`.
 - **Reports des lots précédents** : réglés ici, la pile sous Linux (27.3), le format C# sous Linux, `persist-credentials` et `.env` hors des images (28.3). Restent au lot 17b, non conçu : `.editorconfig` et analyseurs, rapport de couverture, fichiers de verrouillage NuGet.
-- **Les décisions** sont dans l'[ADR 0022](adr/0022-recette-automatisee.md), et une note datée de l'[ADR 0019](adr/0019-chaine-d-approvisionnement.md) reprend le changement pour la précaution de Dependabot.
 
 ### 31.2 Liste de contrôle
 
