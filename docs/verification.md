@@ -7,14 +7,14 @@ Ce document est le journal des preuves du projet : ce qui a été exécuté et o
 - **Trois statuts.** *Observé* : l'essai a été exécuté et son résultat vu. *Déduit* : une conclusion qui n'est pas une observation directe, dite comme telle. *Non essayé* : ce qui n'a pas été fait. Un point reste non essayé tant qu'il n'est pas observé.
 - **Une preuve dit quoi, où, comment et le résultat.** La date des essais est dans l'en-tête de la section.
 - **Un résultat observé n'est ni modifié ni supprimé.** Sa formulation peut être reprise ; une correction se fait par une note datée.
-- **Une section par lot, sur le même plan** : ce qui est fait (x.1), la liste de contrôle (x.2), ce qui n'est pas essayé (x.3), ce qui est prouvé (x.4), comment rejouer (x.5). Les sections 1 à 5 (lot 1) ont un plan propre.
+- **Une section par lot, sur le même plan** (en place depuis le lot 2a) : ce qui est fait (x.1), la liste de contrôle (x.2), ce qui n'est pas essayé (x.3), ce qui est prouvé (x.4), comment rejouer (x.5). Le lot 1, écrit avant, a été réorganisé pour s'y conformer : il tient en section 1, et les numéros 2 à 5, qui étaient ses parties, ne sont plus utilisés. Les autres numéros ne changent pas, car d'autres fichiers y renvoient.
 - **Ce qui n'est pas essayé** : pour chaque point, ce qui n'est pas fait, la raison précise et ce qu'on ferait en production. Chaque liste date de son lot : un point a pu être réglé depuis, la preuve est alors dans « Ce qui est prouvé » du lot concerné.
 
 ## Sommaire
 
 | Section | Lot | Sujet | Thème |
 |---|---|---|---|
-| 1 à 5 | 1 | La base de données | Base de données |
+| 1 | 1 | La base de données | Base de données |
 | 6 | 2a | Les procédures stockées | Base de données |
 | 7 | 2b | Données volumineuses, index et mesures | Base de données |
 | 8 | 3a | Les procédures de lecture pour l'API | Base de données |
@@ -43,9 +43,13 @@ Ce document est le journal des preuves du projet : ce qui a été exécuté et o
 | 31 | 17a | La recette automatisée (partie API) | Recette |
 | 32 | 17b | Qualité du code et CI reproductible | CI et qualité |
 
-## 1. Les scripts
+Rappel : les numéros 2 à 5 ne sont plus utilisés ; le lot 1 est regroupé en section 1.
+
+## 1. Lot 1 : la base de données
 
 Lot 1 : observé dans SQL Server (instance locale, base `TraceabilityDev`) le 2026-10-18, avec les scripts du dossier `database/`.
+
+### 1.1 Les scripts
 
 | Script | Rôle |
 |---|---|
@@ -59,17 +63,7 @@ Lot 1 : observé dans SQL Server (instance locale, base `TraceabilityDev`) le 20
 
 Depuis le lot 2a, `001` à `005` et `900` lisent le nom de la base dans `:setvar DbName` (mode SQLCMD de SSMS) ; `006` est écrit pour `TraceabilityTest` seulement.
 
-## 2. Ce qui est prouvé
-
-- La base est créée avec le classement `French_CI_AS` et le mode de récupération `SIMPLE` (réglage de développement seulement). Un deuxième passage de `001` ne change rien.
-- Un deuxième passage de `002` échoue (le schéma existe déjà) sans rien créer de plus.
-- La structure correspond au modèle : 22 colonnes, types et longueurs conformes, toutes `NOT NULL`, seuls les 4 identifiants en `IDENTITY` ([modele-de-donnees.md](modele-de-donnees.md), section 2).
-- Les contraintes existent : 8 clés primaires ou unicités, 8 `CHECK`, 4 clés étrangères (dont celle sur deux colonnes de `Movement` vers `StationCapability`). Il n'y a pas de clé étrangère simple `Movement` vers `Station`.
-- 17 tests sur 17 conformes (section 3). Chaque refus est attribué à la bonne contrainte par le nom de la contrainte dans le message d'erreur. Après les tests, les 5 tables sont vides.
-- La base se reconstruit de zéro : `900` (avec `@confirm` sur `YES`), puis `001`, `002` et `003` redonnent le même résultat (mêmes lignes d'inspection, 17 tests sur 17).
-- Le verrou de `900` : sans changement du fichier, il affiche « Nothing done » et la base reste en place.
-
-## 3. Les 17 tests
+### 1.2 Les 17 tests
 
 | # | Tentative | Résultat |
 |---|---|---|
@@ -91,7 +85,7 @@ Depuis le lot 2a, `001` à `005` et `900` lisent le nom de la base dans `:setvar
 | 16 | Mouvement : quantité 0 | Refusé par `CK_Movement_QuantityKg_Positive` |
 | 17 | Mouvement `PACKING` dans une station qui ne fait que `RECEPTION` | Refusé par `FK_Movement_StationCapability` |
 
-## 4. Ce qui n'est pas essayé
+### 1.3 Ce qui n'est pas essayé
 
 - `CK_Movement_MovementType` existe, mais aucun test ne le déclenche seul : la clé étrangère `FK_Movement_StationCapability` refuserait aussi la même valeur.
 - Le « tout ou rien » de `002` : l'erreur observée est arrivée dès la première instruction, il n'y avait rien à défaire. Le garde-fou « Wrong database » a été testé seul (instructions isolées, connexion sur `master`), pas dans `002` lancé depuis une mauvaise base.
@@ -100,7 +94,17 @@ Depuis le lot 2a, `001` à `005` et `900` lisent le nom de la base dans `:setvar
 - Les règles des procédures stockées (ordre des statuts, quantité qui ne monte pas, lot expédié, transaction unique) étaient hors du lot 1 : elles sont vérifiées à la section 6.
 - Un seul environnement (SQL Server 2025 Developer sur le poste de développement) et aucun test de charge.
 
-## 5. Rejouer la vérification
+### 1.4 Ce qui est prouvé
+
+- La base est créée avec le classement `French_CI_AS` et le mode de récupération `SIMPLE` (réglage de développement seulement). Un deuxième passage de `001` ne change rien.
+- Un deuxième passage de `002` échoue (le schéma existe déjà) sans rien créer de plus.
+- La structure correspond au modèle : 22 colonnes, types et longueurs conformes, toutes `NOT NULL`, seuls les 4 identifiants en `IDENTITY` ([modele-de-donnees.md](modele-de-donnees.md), section 2).
+- Les contraintes existent : 8 clés primaires ou unicités, 8 `CHECK`, 4 clés étrangères (dont celle sur deux colonnes de `Movement` vers `StationCapability`). Il n'y a pas de clé étrangère simple `Movement` vers `Station`.
+- 17 tests sur 17 conformes (1.2). Chaque refus est attribué à la bonne contrainte par le nom de la contrainte dans le message d'erreur. Après les tests, les 5 tables sont vides.
+- La base se reconstruit de zéro : `900` (avec `@confirm` sur `YES`), puis `001`, `002` et `003` redonnent le même résultat (mêmes lignes d'inspection, 17 tests sur 17).
+- Le verrou de `900` : sans changement du fichier, il affiche « Nothing done » et la base reste en place.
+
+### 1.5 Rejouer la vérification
 
 - Pour revérifier : exécuter `003_check_schema.sql` dans SSMS. Il est rejouable et ne garde aucune ligne.
 - Pour tout reconstruire : dans `900_reset_dev_database.sql`, changer `@confirm` en `YES` (sans enregistrer le fichier) et l'exécuter, puis exécuter `001`, `002` et `003`.
