@@ -2586,14 +2586,14 @@ Dans GitHub : Actions, l'exécution du commit voulu, tâche `stack`, étapes « 
 
 ### 32.1 Ce qui est fait
 
-- **Les règles** : `.editorconfig` à la racine (4 espaces, ligne finale, `using` groupés) et trois règles d'analyse désactivées pour un dossier, chacune avec sa raison dans le fichier : `CA1707` et `CA1711` dans `tests/`, `CA1848` dans `src/`.
-- **Les réglages communs** : `Directory.Build.props` à la racine. `AnalysisMode` à `Recommended` ; `RestorePackagesWithLockFile` ; sous `CI=true` seulement, `TreatWarningsAsErrors` (sauf `NU1901` à `NU1904`) et `RestoreLockedMode`.
-- **Le code des tests** : 10 avertissements sur 8 lignes de 4 fichiers corrigés (`AuthorizationTests.cs`, `CorrectionsTests.cs`, `MovementTimeTests.cs`, `StackSupport.cs`) : culture ou comparaison ordinale, une méthode rendue `static`. Le comportement ne change pas. `src/` : aucune correction.
-- **Cinq fichiers `packages.lock.json`**, paquets directs et indirects : `Traceability.Api` 3 et 17, `Traceability.Data` 2 et 22, `UnitTests` 4 et 38, `IntegrationTests` 5 et 32, `StackTests` 3 et 10.
-- **Le `Dockerfile`** : copie les fichiers de verrouillage de `src/Traceability.Api` et `src/Traceability.Data`, et restaure avec `--locked-mode`.
-- **`ci.yml`** : dans `backend`, `dotnet test` projet par projet, avec `coverlet` pour les tests unitaires et d'intégration, et une étape qui écrit le tableau de couverture dans le résumé du job (`.github/scripts/coverage-summary.py`) ; dans `stack`, la sortie des tests est gardée et une étape échoue si un test est sauté ; commentaires mis à jour.
+Le lot 17b ajoute `.editorconfig` et `Directory.Build.props` à la racine, cinq fichiers `packages.lock.json`, un tableau de couverture dans le résumé du job `backend` (`.github/scripts/coverage-summary.py`) et le contrôle des tests de la pile jamais ignorés ; il adapte le `Dockerfile` et `ci.yml` en conséquence. Les règles, les réglages et leurs raisons sont dans la décision de l'[ADR 0023](adr/0023-qualite-du-code-et-ci-reproductible.md). Une note datée de l'[ADR 0022](adr/0022-recette-automatisee.md) reprend le contrôle des tests ignorés.
+
+Ce que l'ADR ne dit pas :
+
+- **Le code des tests corrigé** : `AuthorizationTests.cs`, `CorrectionsTests.cs`, `MovementTimeTests.cs` et `StackSupport.cs`.
+- **Les fichiers de verrouillage** (paquets directs et indirects) : `Traceability.Api` 3 et 17, `Traceability.Data` 2 et 22, `UnitTests` 4 et 38, `IntegrationTests` 5 et 32, `StackTests` 3 et 10.
+- **`ci.yml`** : dans `backend`, `dotnet test` projet par projet, avec `coverlet` pour les tests unitaires et d'intégration ; commentaires mis à jour.
 - **Reports du lot 17a** : réglés (`.editorconfig` et analyseurs, rapport de couverture, fichiers de verrouillage NuGet, contrôle « aucun test ignoré »).
-- **Les décisions** sont dans l'[ADR 0023](adr/0023-qualite-du-code-et-ci-reproductible.md), et une note datée de l'[ADR 0022](adr/0022-recette-automatisee.md) reprend le contrôle des tests ignorés.
 
 ### 32.2 Liste de contrôle
 
