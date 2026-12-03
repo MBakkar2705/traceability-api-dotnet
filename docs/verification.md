@@ -1,12 +1,51 @@
 # Vérification
 
-Ce document garde les preuves observées : la base de données (lot 1, sections 1 à 5), les procédures stockées (lot 2a, section 6) et les données volumineuses, les index et les mesures (lot 2b, section 7), puis les procédures de lecture pour l'API (lot 3a, section 8), l'API des fermes et des stations (lot 3b, section 9), l'API des lots (lot 3c, section 10), l'interface web de lecture (lot 4a, section 11), l'interface web d'écriture (lot 4b, section 12), l'optimisation de la liste des lots (lot 5, section 13), l'intégration continue (lot 6, section 14), SQL Server en conteneur (lot 7, section 15), l'API en conteneur (lot 8, section 16), la CI complétée (lot 9, section 17), l'authentification (lots 10a à 10c, sections 18 à 20) et l'auteur de chaque mouvement (lot 11, section 21). Le modèle est décrit dans [modele-de-donnees.md](modele-de-donnees.md) ; l'avancement du projet est dans le [README](../README.md).
+Ce document est le journal des preuves du projet : ce qui a été exécuté et observé, où et comment, et ce qui ne l'a pas été. Le [README](../README.md) annonce, ce document prouve : chaque chiffre et chaque limite du README s'y retrouve, avec son détail.
 
-Chaque section « Ce qui n'est pas prouvé » date de son lot. Un point peut avoir été réglé depuis : la preuve est alors dans la section « Ce qui est prouvé » du lot concerné. Le texte d'origine n'est pas modifié : pour les points réglés repérés le 2026-10-27, une note datée renvoie à la preuve.
+## Comment lire ce document
 
-Lot 1 : observé dans SQL Server (instance locale, base `TraceabilityDev`) le 2026-10-18, avec les scripts du dossier `database/`.
+- **Trois statuts.** *Observé* : l'essai a été exécuté et son résultat vu. *Déduit* : une conclusion qui n'est pas une observation directe, dite comme telle. *Non essayé* : ce qui n'a pas été fait. Un point reste non essayé tant qu'il n'est pas observé.
+- **Une preuve dit quoi, où, comment et le résultat.** La date des essais est dans l'en-tête de la section.
+- **Un résultat observé n'est ni modifié ni supprimé.** Sa formulation peut être reprise ; une correction se fait par une note datée.
+- **Une section par lot, sur le même plan** : ce qui est fait (x.1), la liste de contrôle (x.2), ce qui n'est pas essayé (x.3), ce qui est prouvé (x.4), comment rejouer (x.5). Les sections 1 à 5 (lot 1) ont un plan propre.
+- **Ce qui n'est pas essayé** : pour chaque point, ce qui n'est pas fait, la raison précise et ce qu'on ferait en production. Chaque liste date de son lot : un point a pu être réglé depuis, la preuve est alors dans « Ce qui est prouvé » du lot concerné.
+
+## Sommaire
+
+| Section | Lot | Sujet | Thème |
+|---|---|---|---|
+| 1 à 5 | 1 | La base de données | Base de données |
+| 6 | 2a | Les procédures stockées | Base de données |
+| 7 | 2b | Données volumineuses, index et mesures | Base de données |
+| 8 | 3a | Les procédures de lecture pour l'API | Base de données |
+| 9 | 3b | L'API des fermes et des stations | API et règles métier |
+| 10 | 3c | L'API des lots | API et règles métier |
+| 11 | 4a | L'interface web de lecture | Interface web |
+| 12 | 4b | L'interface web d'écriture | Interface web |
+| 13 | 5 | L'optimisation de la liste des lots | Base de données |
+| 14 | 6 | L'intégration continue | CI et qualité |
+| 15 | 7 | SQL Server en conteneur | Conteneurs et pile |
+| 16 | 8 | L'API en conteneur | Conteneurs et pile |
+| 17 | 9 | La CI construit l'image Docker | CI et qualité |
+| 18 | 10a | Keycloak, dans Docker et sous Windows | Identité et rôles |
+| 19 | 10b | L'API vérifie les jetons et applique les rôles | Identité et rôles |
+| 20 | 10c | La connexion dans l'interface web | Identité et rôles |
+| 21 | 11 | L'auteur de chaque mouvement | API et règles métier |
+| 22 | 12a | La correction des mouvements | API et règles métier |
+| 23 | 12b | La correction de la fiche du lot | API et règles métier |
+| 24 | 12c | L'heure des mouvements | API et règles métier |
+| 25 | 13a | La base de recette et ses outils | Recette |
+| 26 | 13b | Les scénarios de la recette | Recette |
+| 27 | 14 | La pile de démonstration Docker Compose | Conteneurs et pile |
+| 28 | 15 | Hygiène du dépôt et chaîne d'approvisionnement | CI et qualité |
+| 29 | 16a | Un compte limité pour l'API | Droits d'accès et audit |
+| 30 | 16b | L'audit SQL Server | Droits d'accès et audit |
+| 31 | 17a | La recette automatisée (partie API) | Recette |
+| 32 | 17b | Qualité du code et CI reproductible | CI et qualité |
 
 ## 1. Les scripts
+
+Lot 1 : observé dans SQL Server (instance locale, base `TraceabilityDev`) le 2026-10-18, avec les scripts du dossier `database/`.
 
 | Script | Rôle |
 |---|---|
@@ -52,7 +91,7 @@ Depuis le lot 2a, `001` à `005` et `900` lisent le nom de la base dans `:setvar
 | 16 | Mouvement : quantité 0 | Refusé par `CK_Movement_QuantityKg_Positive` |
 | 17 | Mouvement `PACKING` dans une station qui ne fait que `RECEPTION` | Refusé par `FK_Movement_StationCapability` |
 
-## 4. Ce qui n'est pas prouvé
+## 4. Ce qui n'est pas essayé
 
 - `CK_Movement_MovementType` existe, mais aucun test ne le déclenche seul : la clé étrangère `FK_Movement_StationCapability` refuserait aussi la même valeur.
 - Le « tout ou rien » de `002` : l'erreur observée est arrivée dès la première instruction, il n'y avait rien à défaire. Le garde-fou « Wrong database » a été testé seul (instructions isolées, connexion sur `master`), pas dans `002` lancé depuis une mauvaise base.
@@ -117,7 +156,7 @@ Ce que cela montre : B attend alors que A n'a rien modifié. `AddMovement` deman
 
 Ce que cela montre : le second appel attend, relit le lot après la validation du premier, et est refusé avec la bonne règle, sans mouvement en double.
 
-### 6.4 Ce qui n'est pas prouvé
+### 6.4 Ce qui n'est pas essayé
 
 - Le comportement **sans** `UPDLOCK` n'a pas été essayé : on ne sait pas ce que le verrou apporte en plus de la modification faite par le premier appel. La partie 1 montre que la procédure demande le verrou ; la partie 2 montre le résultat voulu ; aucune des deux ne montre le défaut que le verrou évite.
 - Deux appels sur deux lots différents ne s'attendent pas : c'est voulu (ADR 0003), mais non observé.
@@ -166,7 +205,7 @@ Observé le 2026-10-19 dans SQL Server 2025 Developer (17.0.1145.4), base `Trace
 - **`010`** : l'index a été créé, et un deuxième lancement a affiché « Index IX_Movement_BatchId already exists. Nothing done. » sans erreur.
 - **`009`** : lancé avant la création des procédures dans `TraceabilityDev`, il a échoué avec l'erreur SQL Server « Procédure stockée introuvable » pour chaque appel. Les procédures ont alors été créées avec `004` et `005`. Après l'ajout de la garde 50006, `009` a été relancé avec les procédures présentes, sans erreur.
 
-### 7.3 Ce qui n'est pas prouvé
+### 7.3 Ce qui n'est pas essayé
 
 - **Un échec en cours de génération** : aucune panne n'a été provoquée au milieu d'un lot de 100 000 (annulation du lot, puis reprise). La reprise n'a été observée qu'après un arrêt normal.
 - **Les gardes de `007`** : 50002 (valeur de `@TargetLots`), 50003 (contenu inattendu), 50004 (fermes ou stations différentes) et 50005 (espace disque sous 40 Go) n'ont jamais été déclenchées. Le disque est resté au-dessus de 49 Go. Les gardes 50001 (mauvaise base) des scripts `007` à `010` n'ont pas été déclenchées non plus.
@@ -224,7 +263,7 @@ Pourquoi un lot 3a : l'étude de l'API .NET a montré que le SQL manquait de tro
   - test 38 (ferme `ZZ-F03`, pages de 2) : page 1 = `ZZ-P1`, `ZZ-P2` ; page 2 = `ZZ-P3`, `ZZ-P4` ; page 3 = `ZZ-P5` ; `TotalCount` vaut 5 sur chacune des trois pages, sans trou ni doublon.
 - `009` relancé sur `TraceabilityDev` avec la nouvelle `ListBatches` : les lectures de la page sont celles du lot 2b, et le total lit 10 574 pages de `Batch` dans les 5 cas (détail dans [mesures.md](mesures.md), section 4.3).
 
-### 8.3 Ce qui n'est pas prouvé
+### 8.3 Ce qui n'est pas essayé
 
 - **Le rejeu de `012`** : un seul passage a été fait. Le nettoyage des lignes `ZY-` au deuxième passage n'a pas été observé.
 - **Le rejeu de `011`** : `CREATE OR ALTER` est conçu pour être rejoué, mais un deuxième passage de `011` sur une même base n'a pas été observé.
@@ -287,7 +326,7 @@ Paquets principaux : `Microsoft.Data.SqlClient` 7.1.1, `System.Security.Cryptogr
   - Erreurs de forme (400, sans `errorCode`) : champs obligatoires absents, nombre illisible dans l'adresse, code de station mal formé, `movementType` absent.
 - **Un test peut échouer** : la ligne de `SqlErrorTranslator.cs` qui traduit la famille 502xx a été changée de 409 à 400 (modification non commitée). Résultat : 4 échecs unitaires (U1, numéros 50200 à 50203) et 3 échecs d'intégration (F2, S2 et S4, « Expected: Conflict, Actual: BadRequest »), 45 et 27 cas réussis. La ligne a été rétablie : l'empreinte SHA-256 du fichier est identique à l'originale, puis les 79 cas (49 + 30) réussissent.
 
-### 9.3 Ce qui n'est pas prouvé
+### 9.3 Ce qui n'est pas essayé
 
 - **Les routes des lots** (lot 3c) : les erreurs 50100, 50101, 50300 à 50303, 50401 et 50403 n'ont jamais traversé l'API. La règle « 503xx donne 422 » n'est testée qu'en unitaire.
   - Note du 2026-10-27, ajoutée après coup : traité au lot 3c, section 10.2.
@@ -379,7 +418,7 @@ Décisions et écarts par rapport au plan :
   | heure sans indication non refusée | 2 | 2 |
   | heure avec décalage non convertie en UTC | 1 si le fuseau de la machine n'est pas UTC | 0 : non détecté |
 
-### 10.3 Ce qui n'est pas prouvé
+### 10.3 Ce qui n'est pas essayé
 
 - **Swagger UI** : pour 8 routes sur 10, seul le résumé a été vu, pas leurs réponses. L'exemple d'erreur n'affiche ni `errorCode` ni `errors` (champs ajoutés par l'API), et le type affiché est `application/json` alors que les vraies réponses sont en `application/problem+json`. Les champs obligatoires s'affichent aussi avec « null » comme type possible. `pageNumber` et `pageSize` s'affichent « integer | string ($int32) » : l'hypothèse est la même cause que pour `quantityKg` (un nombre écrit comme texte est accepté), non vérifiée.
 - **Heure avec décalage** : sur cette machine (UTC), le test réussit même sans la conversion en UTC. Elle n'est donc pas prouvée, et son effet sur un serveur dans un autre fuseau n'est pas observé.
@@ -463,7 +502,7 @@ Décisions et écarts par rapport au plan :
   - **Un test trop faible trouvé** : avec D3, le test « erreur inattendue (500) » réussissait à tort, parce que le corps de la réponse simulée contenait déjà `status` et `traceId`, les deux champs vérifiés. Il vérifie maintenant aussi `toBeInstanceOf(ApiError)`, comme le test de l'erreur de forme. Rejoué avec D3 seul : 4 échecs et 7 réussis dans `client.test`.
   - **Un programme compilé périmé** : après D8 rétabli par copie, 4 tests CORS échouaient encore (« Actual: http://localhost:5174 »), alors que `Program.cs` avait l'empreinte d'origine. La construction de l'API avait duré 12,1 s avec le défaut, puis 1,6 s sans rien recompiler : la copie avait gardé l'ancienne date du fichier, et `dotnet` ne recompile que si une source est plus récente que le programme. Après mise à jour de la date : construction de 3,8 s et 159 tests réussis. Le contenu des fichiers n'avait pas changé.
 
-### 11.3 Ce qui n'est pas prouvé
+### 11.3 Ce qui n'est pas essayé
 
 - **« Fin » de la liste des lots.** Sur 7 essais le même soir : 3 échecs (500, dépassement de délai SQL, numéro -2 dans le journal de l'API ; un mesuré à 30,15 s) et 4 réussites (8,88 s, 11,73 s, 9,72 s, 1,90 s). Dans SSMS, la même page prend 2,2 à 2,7 s. Pendant la réussite de 9,72 s, une lecture de `sys.dm_exec_requests` toutes les 2 secondes a montré la requête de l'API sans blocage ni attente (`wait_type` vide), avec sa mémoire accordée aussitôt (95 296 Ko), un plan parallèle à 4 fils et `cpu_ms` passant de 3 044 à 12 631 en 8 s, soit environ 14 fois les 0,9 s de processeur mesurés dans SSMS pour la même page. **La cause n'est pas trouvée.** Les pistes (plan d'exécution gardé en mémoire, données pas en mémoire, processeur pris par autre chose) ne sont ni confirmées ni écartées ; une lecture de `sys.dm_exec_procedure_stats` n'a renvoyé aucune ligne. Notre code ne fixe aucun délai d'attente (`CommandTimeout`) et la chaîne de connexion du README n'en contient pas : c'est donc la valeur par défaut du pilote, 30 secondes selon la [documentation de Microsoft](https://learn.microsoft.com/en-us/dotnet/api/microsoft.data.sqlclient.sqlcommand.commandtimeout) (page lue le 2026-10-21, qui précise que seules les anciennes méthodes asynchrones comme `BeginExecuteReader` l'ignorent) ; l'échec mesuré à 30,15 s est cohérent avec elle. Le cas R5 de [mesures.md](mesures.md) avait annoncé la limite de la pagination par `OFFSET`. À traiter au lot 5, avec des mesures répétées plutôt qu'un seul essai.
 - **Appels annulés** : l'API écrit un appel annulé par le navigateur comme une erreur grave dans son journal. Le lien avec l'annulation faite par l'interface (et le mode strict de React) est déduit du message et de l'onglet « Réseau », pas prouvé ; rien n'a été changé.
@@ -540,7 +579,7 @@ Décisions et écarts par rapport au plan :
   | D5 (API) : « characters. » changé en « chars. » dans le texte de l'erreur de code (`FieldErrors.cs`) | 1 test unitaire : celui qui fige les textes lus par l'interface ; 74 réussis sur 75 |
   | D6 (API) : `POST` retiré de la politique CORS (`Program.cs`) | 1 test d'intégration : la pré-vérification pour `POST` (`Allow-Methods` ne contient que `GET`) ; 7 réussis sur 8, dont le `POST` réel : l'API ne contrôle pas la méthode d'une vraie requête, c'est le navigateur qui bloque |
 
-### 12.3 Ce qui n'est pas prouvé
+### 12.3 Ce qui n'est pas essayé
 
 - **La garde `useRef` de `useSubmit`** : non observée seule dans Edge, parce que le bouton désactivé bloque déjà le second clic ; elle n'est vue que par son test unitaire.
 - **Erreurs de liaison JSON** (par exemple une date invalide) : l'interface ne permet pas de les produire ; elles ne sont vues que par les tests C#.
@@ -620,7 +659,7 @@ Décisions et écarts par rapport au plan :
   | C2 : le plan refait coûte moins de 10 ms | mesure initiale non valable (mauvais plan, voir D1) ; confirmée par C2b |
   | D1 : les deux écritures du total lisent 47 pages | fausse telle qu'énoncée (la forme avec une variable lisait toute la table) |
 
-### 13.3 Ce qui n'est pas prouvé
+### 13.3 Ce qui n'est pas essayé
 
 - **La correction des échecs de « Fin » par l'API** : ils ne se reproduisaient pas à volonté (3 échecs sur 3 au début de la séance, puis 7 réussites avant tout changement). Les 10 appels réussis après `017` sont cohérents avec une correction mais ne la prouvent pas, et l'ancienne version n'a pas été remesurée dans le même état de mémoire.
   - Note du 2026-10-27, ajoutée après coup : l'ancienne version a été remesurée le 2026-10-23 au soir avec un budget de mémoire de 5 Mo : elle a attendu sa mémoire pendant 118 s, pendant que la nouvelle répondait en moins d'une seconde (une seule observation, sans essai témoin ; [mesures.md](mesures.md), section 9.7). La correction des échecs d'origine reste non prouvée.
@@ -827,7 +866,7 @@ Note du 2026-10-27, ajoutée après coup : la page du workflow « CI » (onglet 
 - **Versions** : outils, moteur SQL Server et image du conteneur relevés au 14.5 (digest de l'image inclus).
 - **Un test en échec rend la CI rouge, et la règle bloque la fusion** : observé le 2026-10-26 sur une branche jetable (14.12). La tâche `backend` est rouge à l'étape de test, `frontend` reste verte, et GitHub affiche « Merging is blocked due to failing merge requirements ».
 
-### 14.8 Ce qui n'est pas prouvé
+### 14.8 Ce qui n'est pas essayé
 
 - **Les refus de la règle `protect-main` autres que la fusion** : une poussée directe sur `main`, sa suppression et une poussée forcée n'ont pas été essayées (si la règle avait échoué, l'essai aurait abîmé `main`). Seul le blocage d'une fusion avec une CI rouge est observé (14.12).
 - **Les scripts `006` et `012`** (données d'exemple) ne sont pas exécutés par la CI : leur effet n'y est pas vérifié.
