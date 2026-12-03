@@ -2252,12 +2252,13 @@ Relevé le 2026-11-26 vers 09:52 sur des captures d'écran des réglages du dép
 
 ### 28.1 Ce qui est fait
 
-- **Une licence et une politique de sécurité** : `LICENSE` (MIT, `Copyright (c) 2026 Mohamed Bakkar`) et `SECURITY.md` (le signalement privé de GitHub comme seul canal, ce qu'est le projet, ce qu'on n'y promet pas).
-- **Les images de base fixées par tag précis et par empreinte (sha256)** : `Dockerfile` (SDK 10.0.404, ASP.NET 10.0.15), `web/Dockerfile` (`node:22.23.5-slim`), `compose.yaml` (SQL Server `2025-CU10-ubuntu-24.04`, Keycloak 26.6.2) et le conteneur SQL Server de `ci.yml` (changement de `ci.yml` autorisé nommément pour ce lot). Les tags précis ont été trouvés en comparant les empreintes avec celles des images déjà utilisées (`docker buildx imagetools inspect`).
-- **Le conteneur `web` ne tourne plus en administrateur** : `USER node` dans `web/Dockerfile`.
-- **Les fichiers `.env*` sont exclus des constructions d'images** : ajoutés aux deux `.dockerignore`.
-- **Dependabot** : `.github/dependabot.yml` suit NuGet, npm (`/web`), les actions GitHub, les `Dockerfile` et `compose.yaml`, chaque semaine, 3 pull requests ouvertes au plus par entrée, sans regroupement. Un délai de 7 jours avant de proposer une nouvelle version est réglé pour NuGet, npm, Docker et Compose, pas pour les actions GitHub. Dependabot signale qu'il ne peut pas l'appliquer aux images de `mcr.microsoft.com` et de `quay.io` (Q12).
-- **Dans GitHub** (hors dépôt) : double authentification du compte, secret `MSSQL_SA_PASSWORD` côté Actions et côté Dependabot, mises à jour de sécurité de Dependabot, CodeQL.
+Le lot 15 ajoute `LICENSE` (MIT) et `SECURITY.md`, fixe les images de base par tag précis et par empreinte (sha256), règle Dependabot (`.github/dependabot.yml`, avec npm sur `/web`), fait tourner le conteneur `web` sous `USER node` et exclut les fichiers `.env*` des constructions d'images (les deux `.dockerignore`). Les choix et leurs raisons sont dans la décision de l'[ADR 0019](adr/0019-chaine-d-approvisionnement.md).
+
+Ce que l'ADR ne dit pas :
+
+- **Les versions fixées** : `Dockerfile` (SDK 10.0.404, ASP.NET 10.0.15), `web/Dockerfile` (`node:22.23.5-slim`), `compose.yaml` (SQL Server `2025-CU10-ubuntu-24.04`, Keycloak 26.6.2) et le conteneur SQL Server de `ci.yml` (changement de `ci.yml` autorisé nommément pour ce lot). Les tags précis ont été trouvés en comparant les empreintes avec celles des images déjà utilisées (`docker buildx imagetools inspect`).
+- **Dependabot** : le délai de 7 jours est réglé pour NuGet, npm, Docker et Compose ; Dependabot signale qu'il ne peut pas l'appliquer aux images de `mcr.microsoft.com` et de `quay.io` (Q12).
+- **Dans GitHub** (hors dépôt) : double authentification du compte, secret `MSSQL_SA_PASSWORD` côté Actions, mises à jour de sécurité de Dependabot, CodeQL.
 
 ### 28.2 Liste de contrôle
 
