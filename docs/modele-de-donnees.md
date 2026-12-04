@@ -6,9 +6,56 @@ Le contexte métier est dans [fonctionnel.md](fonctionnel.md).
 
 ## 1. Schéma
 
-![Modèle de données du lot 1](images/schema-lot1.svg)
+```mermaid
+erDiagram
+    Farm ||--o{ Batch : "produit"
+    Batch ||--o{ Movement : "a"
+    Station ||--o{ StationCapability : "a"
+    StationCapability ||--o{ Movement : "sert"
+    Movement ||--o{ MovementCorrection : "est corrigé par"
+    StationCapability ||--o{ MovementCorrection : "donne la version corrigée"
+    Batch ||--o{ BatchCorrection : "est corrigé par"
+    Farm ||--o{ BatchCorrection : "ancienne ferme"
+    Farm ||--o{ BatchCorrection : "nouvelle ferme"
 
-Ce schéma est celui du lot 1 : il ne montre ni les colonnes d'auteur (lot 11) ni les tables `MovementCorrection` (lot 12a) et `BatchCorrection` (lot 12b), décrites plus bas.
+    Farm {
+        INT FarmId PK
+        NVARCHAR Code UK
+    }
+    Station {
+        INT StationId PK
+        NVARCHAR Code UK
+    }
+    StationCapability {
+        INT StationId PK, FK
+        NVARCHAR MovementType PK
+    }
+    Batch {
+        INT BatchId PK
+        NVARCHAR BatchCode UK
+        INT FarmId FK
+    }
+    Movement {
+        BIGINT MovementId PK
+        INT BatchId FK
+        INT StationId FK
+        NVARCHAR MovementType FK
+    }
+    MovementCorrection {
+        BIGINT CorrectionId PK
+        BIGINT MovementId FK
+        INT StationId FK
+        NVARCHAR MovementType FK
+    }
+    BatchCorrection {
+        BIGINT CorrectionId PK
+        INT BatchId FK
+        INT OldFarmId FK
+        INT NewFarmId FK
+    }
+```
+
+Le schéma ne montre que les clés (PK clé primaire, FK clé étrangère, UK valeur unique) ; les colonnes complètes sont dans la section 2. Les clés étrangères de `Movement` et de `MovementCorrection` vers `StationCapability` portent sur deux colonnes à la fois : `StationId` et `MovementType`.
 
 Lecture :
 
@@ -17,6 +64,7 @@ Lecture :
 - Une station a plusieurs fonctions (`Station` 1 → N `StationCapability`).
 - Une fonction d'une station sert à plusieurs mouvements (`StationCapability` 1 → N `Movement`).
 - Un mouvement peut avoir plusieurs corrections (`Movement` 1 → N `MovementCorrection`) ; une correction vise un seul mouvement.
+- Une fonction d'une station sert aussi aux corrections de mouvements (`StationCapability` 1 → N `MovementCorrection`) : la correction garde la station et l'étape de la version corrigée.
 - Un lot peut avoir plusieurs corrections de sa fiche (`Batch` 1 → N `BatchCorrection`) ; une correction vise un seul lot, et garde l'ancienne et la nouvelle ferme (deux liens vers `Farm`).
 
 Toutes les tables sont dans le schéma SQL `trace`.
