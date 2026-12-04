@@ -7,7 +7,7 @@ Ce document est le journal des preuves du projet : ce qui a été exécuté et o
 - **Trois statuts.** *Observé* : l'essai a été exécuté et son résultat vu. *Déduit* : une conclusion qui n'est pas une observation directe, dite comme telle. *Non essayé* : ce qui n'a pas été fait. Un point reste non essayé tant qu'il n'est pas observé.
 - **Une preuve dit quoi, où, comment et le résultat.** La date des essais est dans l'en-tête de la section.
 - **Un résultat observé n'est ni modifié ni supprimé.** Sa formulation peut être reprise ; une correction se fait par une note datée.
-- **Une section par lot, sur le même plan** (en place depuis le lot 2a) : ce qui est fait (x.1), la liste de contrôle (x.2), ce qui n'est pas essayé (x.3), ce qui est prouvé (x.4), comment rejouer (x.5). Le lot 1, écrit avant, a été réorganisé pour s'y conformer : il tient en section 1, et les numéros 2 à 5, qui étaient ses parties, ne sont plus utilisés. Les autres numéros ne changent pas, car d'autres fichiers y renvoient. Quand le lot a un ADR, « x.1 » résume ce qui est fait et renvoie à l'ADR pour les règles et les choix ; sinon, il décrit lui-même ce qui est fait.
+- **Une section par lot, dans l'ordre des lots.** Chacune a été écrite au moment de son lot, pour répondre à son contexte : leurs plans diffèrent donc d'une section à l'autre. Le saut de 1 à 6 s'explique ainsi : le lot 1, écrit avant les autres, est regroupé en section 1 ; les numéros 2 à 5, qui étaient ses parties, ne sont plus utilisés. Les numéros suivants n'ont pas changé, car d'autres fichiers y renvoient.
 - **Ce qui n'est pas essayé** : pour chaque point, ce qui n'est pas fait, la raison précise et ce qu'on ferait en production. Chaque liste date de son lot : un point a pu être réglé depuis, la preuve est alors dans « Ce qui est prouvé » du lot concerné.
 
 ## Sommaire
@@ -2188,7 +2188,7 @@ La préparation d'une séance (base, Keycloak, API, fenêtre d'essais, variables
 
 - **Linux et macOS**, y compris un Mac à puce Apple : l'image de SQL Server 2025 n'existe qu'en AMD64, l'émulation n'est pas essayée. L'essai de la pile par la CI (Linux, AMD64) est décidé et rattaché au lot 17 ; il ne dira rien du Mac à puce Apple. Un changement de `ci.yml` ne se fait que sur demande explicite et nommée de l'auteur.
 - **La pile par la CI** : la CI est verte sur ce lot (P9), mais elle ne construit ni ne lance `compose.yaml` ni `web/Dockerfile` : elle ne dit rien de la pile, ni sous Linux ni ailleurs.
-- **Les droits d'accès à la base** : l'API se connecte à SQL Server avec `sa`, le compte administrateur, qui contourne tout garde-fou. Un compte dédié à l'API et l'interdiction de modifier le journal sont au lot 16 ; `db-init` créera ce compte.
+- **Les droits d'accès à la base** : l'API se connecte à SQL Server avec `sa`, le compte administrateur, qui contourne tout garde-fou. Un compte dédié à l'API et l'interdiction de modifier le journal sont au lot 16 (réalisé au lot 16a) ; `db-init` créera ce compte.
 - **Le mode de production** : l'API en `Development`, le serveur de développement de Vite, Keycloak en `start-dev`, une base sans volume et du HTTP sans certificat.
 - **Une remise à zéro complète** (`docker compose down` puis `up -d`) relevée de bout en bout avec les six services jusqu'à l'interface.
 - **Les écritures autres qu'une ferme** : stations, lots, mouvements, corrections.
@@ -2291,7 +2291,7 @@ Ce que l'ADR ne dit pas :
 - **Le realm Keycloak** : son contenu n'a pas été relu pour ce lot (constat H16, Q14).
 - **Le signalement privé d'une faille** : le bouton est vu (Q15), aucun signalement n'a été envoyé de bout en bout.
 - **Reporté au lot 17** : une vérification du format C# par la CI (le résultat de `dotnet format` sous Linux n'est pas comparé à celui de Windows), un `.editorconfig`, des analyseurs, un rapport de couverture, `persist-credentials: false` sur les trois `checkout` de `ci.yml`, des fichiers de verrouillage NuGet.
-- **Hors de ce lot** : la pile sous Linux (lot 17), les droits d'accès à la base et le compte `sa` (lot 16), le mode de production.
+- **Hors de ce lot** : la pile sous Linux (lot 17), les droits d'accès à la base et le compte `sa` (lot 16, réalisé aux lots 16a et 16b), le mode de production.
 
 ### 28.4 Ce qui est prouvé
 
