@@ -1,6 +1,6 @@
 # Intégration continue
 
-La CI est le fichier `.github/workflows/ci.yml`. Elle se lance à chaque push et à chaque pull request, et contrôle que le projet se construit et que ses tests passent. Ce document dit ce que contrôle chaque tâche, ce que la fusion dans `main` exige et comment les dépendances sont suivies. Le constat, les limites et les hypothèses sont dans [verification.md](verification.md), sections 14, 17 et 28 à 32.
+La CI est le fichier `.github/workflows/ci.yml`. Elle se lance à chaque push et à chaque pull request, et contrôle que le projet se construit et que ses tests passent. Ce document dit ce que contrôle chaque tâche, ce que la fusion dans `main` exige et comment les dépendances sont suivies. Le constat, les limites et les hypothèses sont dans [verification.md](verification.md), sections [14](verification.md#14-lot-6--intégration-continue), [17](verification.md#17-lot-9--la-ci-construit-limage-docker), [28](verification.md#28-lot-15--hygiène-du-dépôt-et-de-la-chaîne-dapprovisionnement), [29](verification.md#29-lot-16a--un-compte-limité-pour-lapi), [30](verification.md#30-lot-16b--laudit-sql-server), [31](verification.md#31-lot-17a--la-recette-automatisée-partie-api) et [32](verification.md#32-lot-17b--qualité-du-code-et-ci-reproductible).
 
 ## 1. Les quatre tâches
 
@@ -24,7 +24,7 @@ Les quatre tâches sont indépendantes et tournent sur `ubuntu-24.04` (et non `u
 
 Les tests d'intégration se connectent à la base de deux façons : l'API sous test utilise le compte limité `traceability_api` (`ConnectionStrings__Test`), et les accès SQL directs des tests (nettoyage, vérifications) utilisent `sa` (`ConnectionStrings__TestAdmin`). Sur la machine de développement, tout passe par l'authentification Windows : `TestAdmin` n'est pas définie et retombe sur `Test`. Le code C# ne change pas.
 
-Les échecs de `025` et de `028` doivent mettre la CI au rouge ; cela n'a pas été provoqué en CI (voir [verification.md](verification.md), sections 29.3 et 30.3).
+Les échecs de `025` et de `028` doivent mettre la CI au rouge ; cela n'a pas été provoqué en CI (voir [verification.md](verification.md), sections [29.3](verification.md#293-ce-qui-nest-pas-essayé) et [30.3](verification.md#303-ce-qui-nest-pas-essayé)).
 
 ## 3. La tâche `stack`
 
@@ -37,7 +37,7 @@ Les échecs de `025` et de `028` doivent mettre la CI au rouge ; cela n'a pas é
 7. L'étape « Check that no stack test was skipped » fait échouer la tâche si un de ces tests est ignoré ou si aucun n'est joué.
 8. En cas d'échec, les journaux des conteneurs sont affichés.
 
-Sans les variables `STACK_*`, ces tests s'ignorent : `dotnet test Traceability.slnx` reste utilisable sur un poste sans pile. Décision et constat : [ADR 0022](adr/0022-recette-automatisee.md) et [verification.md](verification.md), section 31.
+Sans les variables `STACK_*`, ces tests s'ignorent : `dotnet test Traceability.slnx` reste utilisable sur un poste sans pile. Décision et constat : [ADR 0022](adr/0022-recette-automatisee.md) et [verification.md](verification.md), section [31](verification.md#31-lot-17a--la-recette-automatisée-partie-api).
 
 ## 4. Secrets et mots de passe
 
@@ -53,7 +53,7 @@ Sans les variables `STACK_*`, ces tests s'ignorent : `dotnet test Traceability.s
 - **Paquets verrouillés** : chaque projet a un `packages.lock.json`. En CI et dans le `Dockerfile`, la restauration est verrouillée et échoue (`NU1004`) si un fichier n'est plus cohérent avec son projet. Sur le poste, un `dotnet restore` ordinaire réécrit le fichier : la modification se commite avec le changement de version.
 - **Couverture** : le tableau du résumé de `backend` est informatif, sans seuil.
 
-Décision et constat : [ADR 0023](adr/0023-qualite-du-code-et-ci-reproductible.md) et [verification.md](verification.md), section 32.
+Décision et constat : [ADR 0023](adr/0023-qualite-du-code-et-ci-reproductible.md) et [verification.md](verification.md), section [32](verification.md#32-lot-17b--qualité-du-code-et-ci-reproductible).
 
 ## 6. Protection de `main`
 
@@ -75,7 +75,7 @@ Le ruleset `protect-main` impose une pull request et la réussite des quatre vé
 Dependabot signale qu'il ne peut pas appliquer ce délai aux images de `mcr.microsoft.com` et de `quay.io`.
 
 - **Licence et sécurité** : `LICENSE` (MIT) et `SECURITY.md` sont à la racine.
-- **Hors du dépôt** : CodeQL, les alertes et les mises à jour de sécurité de Dependabot, et la double authentification du compte sont des réglages de GitHub. Décision et constat : [ADR 0019](adr/0019-chaine-d-approvisionnement.md) et [verification.md](verification.md), section 28.
+- **Hors du dépôt** : CodeQL, les alertes et les mises à jour de sécurité de Dependabot, et la double authentification du compte sont des réglages de GitHub. Décision et constat : [ADR 0019](adr/0019-chaine-d-approvisionnement.md) et [verification.md](verification.md), section [28](verification.md#28-lot-15--hygiène-du-dépôt-et-de-la-chaîne-dapprovisionnement).
 
 ## 8. Mises à jour de Dependabot fusionnées
 

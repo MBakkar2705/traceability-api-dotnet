@@ -75,7 +75,7 @@ Les erreurs sont au format Problem Details, avec un champ `errorCode` qui repren
 
 ## 7. À savoir sur `GET /batches`
 
-`GET /batches` calcule le total à chaque appel. Sur le million de lots de la base de développement, la dernière page peut être lente. Les mesures sont dans [mesures.md](mesures.md), section 9.6, et ce qui n'est pas prouvé dans [verification.md](verification.md), sections 11.3 et 13.3.
+`GET /batches` calcule le total à chaque appel. Sur le million de lots de la base de développement, la dernière page peut être lente. Les mesures sont dans [mesures.md](mesures.md), section 9.6, et ce qui n'est pas prouvé dans [verification.md](verification.md), sections [11.3](verification.md#113-ce-qui-nest-pas-essayé) et [13.3](verification.md#133-ce-qui-nest-pas-essayé).
 
 Les routes `POST` écrivent dans la base que l'API lit : pour des essais à la main, préférer une base de test.
 
@@ -114,7 +114,7 @@ Ce qui change sur la page d'un lot selon le rôle :
 - **Tous les rôles qui lisent** : les mouvements corrigés montrent « saisie : ... », les mouvements annulés sont barrés, l'historique des corrections et la section « Corrections de la fiche » s'affichent.
 - **`reader` et `writer`** : les colonnes d'auteur disparaissent, car l'API n'envoie aucun nom.
 
-Ces écrans écrivent dans la base que l'API utilise. Pour les essayer sans toucher à `TraceabilityDev`, voir [verification.md](verification.md), section 12.4.
+Ces écrans écrivent dans la base que l'API utilise. Pour les essayer sans toucher à `TraceabilityDev`, voir [verification.md](verification.md), section [12.4](verification.md#124-rejouer-la-vérification).
 
 ### 8.3 La connexion (lot 10c)
 

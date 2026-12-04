@@ -39,7 +39,7 @@ Cette pile est une démonstration locale, pas un modèle de production : l'API s
 | Console de Keycloak | `http://localhost:8180` | `admin` |
 | SQL Server | `localhost,14330` | `sa` (administrateur ; l'API utilise `traceability_api`) |
 
-L'API est publiée sur le port 8081 et non 8080, souvent déjà pris (sur le PC de l'auteur, par un serveur Apache). Tous les ports sont liés à `127.0.0.1` : rien n'est joignable depuis un autre ordinateur. Les quatre comptes gardent les noms utilisés par les outils de la recette ([recette-outils.ps1](recette-outils.ps1)). Ce qui est essayé et ce qui ne l'est pas : [verification.md](verification.md), section 27. Depuis le lot 17a, la CI démarre cette même pile sur un runner Linux (`ubuntu-24.04`, AMD64) avec des mots de passe jetables (section 31).
+L'API est publiée sur le port 8081 et non 8080, souvent déjà pris (sur le PC de l'auteur, par un serveur Apache). Tous les ports sont liés à `127.0.0.1` : rien n'est joignable depuis un autre ordinateur. Les quatre comptes gardent les noms utilisés par les outils de la recette ([recette-outils.ps1](recette-outils.ps1)). Ce qui est essayé et ce qui ne l'est pas : [verification.md](verification.md), section [27](verification.md#27-lot-14--la-pile-de-démonstration-docker-compose). Depuis le lot 17a, la CI démarre cette même pile sur un runner Linux (`ubuntu-24.04`, AMD64) avec des mots de passe jetables (section 31).
 
 ## 2. Poste de développement : sans conteneur pour l'application
 
