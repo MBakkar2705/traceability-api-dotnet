@@ -35,3 +35,7 @@ Ce sont des intentions, pas des promesses : rien de ce qui suit n'est planifié.
 
 - **Un appel annulé par le navigateur** est écrit comme une erreur grave dans le journal de l'API (observé au lot 4a, rien n'a été changé : [verification.md, section 11.3](verification.md#113-ce-qui-nest-pas-essayé) et [verification.md, section 12.3](verification.md#123-ce-qui-nest-pas-essayé)).
 - **Un point de santé** : une route comme `/health`, que Docker ou un outil de surveillance appellerait pour savoir si l'API répond. Il n'y en a pas, et dans `compose.yaml` seul `sql` a un contrôle de santé.
+
+## 7. Chaîne d'approvisionnement
+
+- **La soumission automatique de dépendances pour NuGet.** Le graphe de dépendances de GitHub ne montre aucun paquet indirect ([verification.md, section 32.3](verification.md#323-ce-qui-nest-pas-essayé)) ; ce réglage les ajouterait, et Dependabot les surveillerait. Non essayé : il passe par GitHub Actions.

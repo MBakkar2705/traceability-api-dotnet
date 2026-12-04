@@ -86,14 +86,7 @@ Ce sont des choses qui se font en entreprise, mais elles sont hors périmètre d
 
 ### Pistes d'évolution
 
-Des intentions, pas des promesses. Détail : [docs/pistes.md](docs/pistes.md).
-
-- **Métier** : les retours de marchandise, l'archivage ou la purge des anciennes données, des données et écrans de contrôle qualité.
-- **Performance** : un index sur le statut des lots, une pagination par clé (elle changerait le contrat de l'API et de l'interface).
-- **Tests** : des tests d'interface avec un vrai navigateur et un essai sur téléphone ; les 118 scénarios de recette restants.
-- **Données saisies** : les espaces au début ou à la fin des textes ne sont pas retirés (décision du lot 12b) ; les anciennes données hors ordre.
-- **Versions et plateformes** : React Router 8, l'écart de Node entre la CI et l'image `web`, la pile de démonstration sur un Mac à puce Apple.
-- **Journal et santé de l'API** : un appel annulé par le navigateur est écrit comme une erreur grave ; pas de point de santé.
+Des intentions, pas des promesses : [docs/pistes.md](docs/pistes.md).
 
 ## Documentation
 
