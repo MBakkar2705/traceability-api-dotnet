@@ -27,7 +27,7 @@ flowchart LR
     A -->|compte limité, procédures stockées| S[(SQL Server<br/>schéma trace, audit)]
 ```
 
-Adresses de la pile Docker Compose. Technologies : ASP.NET Core (.NET 10), ADO.NET, SQL Server 2025 (procédures stockées T-SQL), Keycloak, React, Docker Compose et GitHub Actions. Les décisions de conception sont dans l'index des ADR : `docs/adr/README.md`.
+Adresses de la pile Docker Compose. Technologies : ASP.NET Core (.NET 10), ADO.NET, SQL Server 2025 (procédures stockées T-SQL), Keycloak, React, Docker Compose et GitHub Actions. Les décisions de conception sont dans [l'index des ADR](docs/adr/README.md).
 
 ## Démarrage rapide
 
@@ -39,7 +39,7 @@ Seul Docker est nécessaire (Docker Desktop sous Windows). C'est une **démonstr
 4. Ouvrir `http://localhost:5173` et se connecter avec `reader-test`, `writer-test`, `supervisor-test` ou `auditor-test` et le mot de passe `DEMO_USER_PASSWORD`. Vingt lots de démonstration sont déjà là.
 5. Tout effacer : `docker compose down` (la base, les comptes et ce qui a été saisi disparaissent).
 
-Essayée sous Windows avec Docker Desktop ; la CI la démarre aussi sous Linux. Les adresses, l'audit, le chemin « à la main » (scripts SQL, API, interface) et les incidents connus : `docs/demarrage.md`.
+Essayée sous Windows avec Docker Desktop ; la CI la démarre aussi sous Linux. Les adresses, l'audit, le chemin « à la main » (scripts SQL, API, interface) et les incidents connus : [docs/demarrage.md](docs/demarrage.md).
 
 ## Ce qui est démontré
 
@@ -58,9 +58,9 @@ Chiffres relevés dans la CI au 2 décembre 2026 :
 - `docker` : construction de l'image de l'API ;
 - `stack` : démarrage de la pile Docker Compose et 20 scénarios avec de vrais jetons.
 
-Chaîne d'approvisionnement : images Docker fixées par empreinte, paquets NuGet verrouillés, Dependabot et CodeQL. Détail : `docs/ci.md`.
+Chaîne d'approvisionnement : images Docker fixées par empreinte, paquets NuGet verrouillés, Dependabot et CodeQL. Détail : [docs/ci.md](docs/ci.md).
 
-Comment le projet a été construit, étape par étape : `docs/historique.md`.
+Comment le projet a été construit, étape par étape : [docs/historique.md](docs/historique.md).
 
 ## Limites connues
 
@@ -86,22 +86,29 @@ Ce sont des choses qui se font en entreprise, mais elles sont hors périmètre d
 
 ### Pistes d'évolution
 
-Des intentions, pas des promesses. Détail : `docs/pistes.md`.
+Des intentions, pas des promesses. Détail : [docs/pistes.md](docs/pistes.md).
 
 - **Métier** : les retours de marchandise, l'archivage ou la purge des anciennes données, des données et écrans de contrôle qualité.
 - **Performance** : un index sur le statut des lots, une pagination par clé (elle changerait le contrat de l'API et de l'interface).
 - **Tests** : des tests d'interface avec un vrai navigateur et un essai sur téléphone ; les 118 scénarios de recette restants.
 - **Données saisies** : les espaces au début ou à la fin des textes ne sont pas retirés (décision du lot 12b) ; les anciennes données hors ordre.
+- **Versions et plateformes** : React Router 8, l'écart de Node entre la CI et l'image `web`, la pile de démonstration sur un Mac à puce Apple.
+- **Journal de l'API** : un appel annulé par le navigateur est écrit comme une erreur grave.
 
 ## Documentation
 
 - [Documentation fonctionnelle](docs/fonctionnel.md) : ce qu'on trace et les règles métier.
+- [API et interface web](docs/api.md) : les 13 routes, les rôles, les réponses, les erreurs et l'interface.
 - [Modèle de données](docs/modele-de-donnees.md) : tables, colonnes et contraintes.
 - [Contrat des procédures](docs/procedures.md) : paramètres, contrôles et erreurs des 13 procédures.
+- [Scripts SQL](database/README.md) : le rôle de chaque script du dossier `database/`.
 - [Vérification](docs/verification.md) : ce qui a été exécuté et observé, et ce qui ne l'est pas encore.
 - [Cahier de recette](docs/recette.md) : les scénarios rejouables sur la base `TraceabilityAcceptance`, avec les outils PowerShell de [docs/recette-outils.ps1](docs/recette-outils.ps1).
 - [Mesures](docs/mesures.md) : hypothèses, mesures avant et après chaque index, décisions.
 - [Glossaire](docs/glossaire.md) : les termes techniques expliqués simplement.
-- Index des ADR (les décisions de conception) : `docs/adr/README.md`.
-- Démarrage détaillé : `docs/demarrage.md`. Intégration continue : `docs/ci.md`. Historique des lots : `docs/historique.md`. Pistes d'évolution : `docs/pistes.md`.
+- [Démarrage](docs/demarrage.md) : les adresses, l'audit, le chemin « à la main » et les incidents connus.
+- [Intégration continue](docs/ci.md) : les quatre tâches, les secrets, Dependabot et CodeQL.
+- [Index des ADR](docs/adr/README.md) : les décisions de conception.
+- [Historique](docs/historique.md) : comment le projet a été construit, lot par lot.
+- [Pistes d'évolution](docs/pistes.md) : ce qui pourrait venir ensuite.
 - [Politique de sécurité](SECURITY.md) : comment signaler une faille. Licence : [MIT](LICENSE).
