@@ -73,7 +73,7 @@ L'API est publiée sur le port 8081 et non 8080, souvent déjà pris (sur le PC 
 5. Pour la base de test seulement : `006_check_procedures.sql` et `012_check_list_procedures.sql`, les scripts de tests des procédures (le mode SQLCMD n'est pas nécessaire).
 6. Pour repartir de zéro : `900_reset_dev_database.sql` supprime la base indiquée par `:setvar DbName`. Il est verrouillé : il ne fait rien tant que `@confirm` n'est pas changé en `YES` (ne pas enregistrer ce changement). Puis rejouer les scripts de l'étape 4.
 
-Si SSMS souligne en rouge des procédures « introuvables » alors qu'elles existent, actualiser le cache de l'IntelliSense (Ctrl+Maj+R). Le rôle de chaque script du dossier `database/` est décrit dans `database/README.md`.
+Si SSMS souligne en rouge des procédures « introuvables » alors qu'elles existent, actualiser le cache de l'IntelliSense (Ctrl+Maj+R). Le rôle de chaque script du dossier `database/` est décrit dans le [catalogue des scripts SQL](../database/README.md).
 
 ### 2.4 Keycloak, dans Docker
 
