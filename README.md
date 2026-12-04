@@ -27,7 +27,7 @@ flowchart LR
     A -->|compte limité, procédures stockées| S[(SQL Server<br/>schéma trace, audit)]
 ```
 
-Adresses de la pile Docker Compose. Technologies : ASP.NET Core (.NET 10), ADO.NET, SQL Server 2025 (procédures stockées T-SQL), Keycloak, React, Docker Compose et GitHub Actions. Les décisions de conception sont dans [l'index des ADR](docs/adr/README.md).
+Les nombres du schéma sont les ports de la pile Docker Compose, sur la machine qui la lance. Technologies : ASP.NET Core (.NET 10), ADO.NET, SQL Server 2025 (procédures stockées T-SQL), Keycloak, React, Docker Compose et GitHub Actions.
 
 ## Démarrage rapide
 
