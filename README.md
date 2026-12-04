@@ -58,7 +58,7 @@ Chiffres relevés dans la CI au 2 décembre 2026 :
 - `docker` : construction de l'image de l'API ;
 - `stack` : démarrage de la pile Docker Compose et 20 scénarios avec de vrais jetons.
 
-Chaîne d'approvisionnement : images Docker fixées par empreinte, paquets NuGet verrouillés, Dependabot et CodeQL. Détail : [docs/ci.md](docs/ci.md).
+Chaîne d'approvisionnement : images Docker fixées par empreinte, restauration NuGet verrouillée, Dependabot et CodeQL. Détail : [docs/ci.md](docs/ci.md).
 
 Comment le projet a été construit, étape par étape : [docs/historique.md](docs/historique.md).
 
