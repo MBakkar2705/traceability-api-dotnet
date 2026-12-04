@@ -51,14 +51,9 @@ Chiffres relevés dans la CI au 2 décembre 2026 :
 - **20 tests de la pile** : ils rejouent 20 scénarios de recette avec de vrais jetons de Keycloak.
 - **138 scénarios de recette** ([docs/recette.md](docs/recette.md)) : la CI en rejoue 20, les 118 autres sont joués à la main.
 
-**Intégration continue** (`.github/workflows/ci.yml`) : elle tourne à chaque push et à chaque pull request. Quatre tâches, toutes exigées pour fusionner dans `main` :
+**Intégration continue** (`.github/workflows/ci.yml`) : à chaque push et à chaque pull request, quatre tâches (`backend`, `frontend`, `docker`, `stack`), toutes exigées pour fusionner dans `main`.
 
-- `backend` : SQL Server en conteneur, scripts de tests des procédures, compilation (un avertissement fait échouer la CI), format du code, tests C# et tableau de couverture ;
-- `frontend` : lint, compilation et tests de l'interface ;
-- `docker` : construction de l'image de l'API ;
-- `stack` : démarrage de la pile Docker Compose et 20 scénarios avec de vrais jetons.
-
-Chaîne d'approvisionnement : images Docker fixées par empreinte, restauration NuGet verrouillée, Dependabot et CodeQL. Détail : [docs/ci.md](docs/ci.md).
+Chaîne d'approvisionnement : images Docker fixées par empreinte, restauration NuGet verrouillée, Dependabot et CodeQL. Détail de la CI et de la chaîne d'approvisionnement : [docs/ci.md](docs/ci.md).
 
 Comment le projet a été construit, étape par étape : [docs/historique.md](docs/historique.md).
 
