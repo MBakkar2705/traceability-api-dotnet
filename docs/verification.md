@@ -12,36 +12,36 @@ Ce document est le journal des preuves du projet : ce qui a été exécuté et o
 
 ## Sommaire
 
-| Section | Lot | Sujet | Thème |
-|---|---|---|---|
-| 1 | 1 | La base de données | Base de données |
-| 6 | 2a | Les procédures stockées | Base de données |
-| 7 | 2b | Données volumineuses, index et mesures | Base de données |
-| 8 | 3a | Les procédures de lecture pour l'API | Base de données |
-| 9 | 3b | L'API des fermes et des stations | API et règles métier |
-| 10 | 3c | L'API des lots | API et règles métier |
-| 11 | 4a | L'interface web de lecture | Interface web |
-| 12 | 4b | L'interface web d'écriture | Interface web |
-| 13 | 5 | L'optimisation de la liste des lots | Base de données |
-| 14 | 6 | L'intégration continue | CI et qualité |
-| 15 | 7 | SQL Server en conteneur | Conteneurs et pile |
-| 16 | 8 | L'API en conteneur | Conteneurs et pile |
-| 17 | 9 | La CI construit l'image Docker | CI et qualité |
-| 18 | 10a | Keycloak, dans Docker et sous Windows | Identité et rôles |
-| 19 | 10b | L'API vérifie les jetons et applique les rôles | Identité et rôles |
-| 20 | 10c | La connexion dans l'interface web | Identité et rôles |
-| 21 | 11 | L'auteur de chaque mouvement | API et règles métier |
-| 22 | 12a | La correction des mouvements | API et règles métier |
-| 23 | 12b | La correction de la fiche du lot | API et règles métier |
-| 24 | 12c | L'heure des mouvements | API et règles métier |
-| 25 | 13a | La base de recette et ses outils | Recette |
-| 26 | 13b | Les scénarios de la recette | Recette |
-| 27 | 14 | La pile de démonstration Docker Compose | Conteneurs et pile |
-| 28 | 15 | Hygiène du dépôt et chaîne d'approvisionnement | CI et qualité |
-| 29 | 16a | Un compte limité pour l'API | Droits d'accès et audit |
-| 30 | 16b | L'audit SQL Server | Droits d'accès et audit |
-| 31 | 17a | La recette automatisée (partie API) | Recette |
-| 32 | 17b | Qualité du code et CI reproductible | CI et qualité |
+| Section | Lot | Sujet | Thème | Prouvé | Non essayé | Rejouer |
+|---|---|---|---|---|---|---|
+| [1](#1-lot-1--la-base-de-données) | 1 | La base de données | Base de données | [prouvé](#14-ce-qui-est-prouvé) | [non essayé](#13-ce-qui-nest-pas-essayé) | [rejouer](#15-rejouer-la-vérification) |
+| [6](#6-lot-2a--procédures-stockées) | 2a | Les procédures stockées | Base de données | [prouvé](#61-ce-qui-est-prouvé) | [non essayé](#64-ce-qui-nest-pas-essayé) | [rejouer](#65-rejouer-la-vérification) |
+| [7](#7-lot-2b--données-volumineuses-index-et-mesures) | 2b | Données volumineuses, index et mesures | Base de données | [prouvé](#72-ce-qui-est-prouvé) | [non essayé](#73-ce-qui-nest-pas-essayé) | [rejouer](#74-rejouer-la-vérification) |
+| [8](#8-lot-3a--procédures-de-lecture-pour-lapi) | 3a | Les procédures de lecture pour l'API | Base de données | [prouvé](#82-ce-qui-est-prouvé) | [non essayé](#83-ce-qui-nest-pas-essayé) | [rejouer](#84-rejouer-la-vérification) |
+| [9](#9-lot-3b--api-pour-les-fermes-et-les-stations) | 3b | L'API des fermes et des stations | API et règles métier | [prouvé](#92-ce-qui-est-prouvé) | [non essayé](#93-ce-qui-nest-pas-essayé) | [rejouer](#94-rejouer-la-vérification) |
+| [10](#10-lot-3c--api-pour-les-lots) | 3c | L'API des lots | API et règles métier | [prouvé](#102-ce-qui-est-prouvé) | [non essayé](#103-ce-qui-nest-pas-essayé) | [rejouer](#104-rejouer-la-vérification) |
+| [11](#11-lot-4a--interface-web-de-lecture-react) | 4a | L'interface web de lecture | Interface web | [prouvé](#112-ce-qui-est-prouvé) | [non essayé](#113-ce-qui-nest-pas-essayé) | [rejouer](#114-rejouer-la-vérification) |
+| [12](#12-lot-4b--interface-web-décriture-formulaires) | 4b | L'interface web d'écriture | Interface web | [prouvé](#122-ce-qui-est-prouvé) | [non essayé](#123-ce-qui-nest-pas-essayé) | [rejouer](#124-rejouer-la-vérification) |
+| [13](#13-lot-5--optimisation-de-la-liste-des-lots) | 5 | L'optimisation de la liste des lots | Base de données | [prouvé](#132-ce-qui-est-prouvé) | [non essayé](#133-ce-qui-nest-pas-essayé) | [rejouer](#134-rejouer-la-vérification) |
+| [14](#14-lot-6--intégration-continue) | 6 | L'intégration continue | CI et qualité | [prouvé](#147-ce-qui-est-prouvé) | [non essayé](#148-ce-qui-nest-pas-essayé) | [rejouer](#149-rejouer-la-vérification) |
+| [15](#15-lot-7--sql-server-en-conteneur-application-lancée-à-la-main) | 7 | SQL Server en conteneur | Conteneurs et pile | [prouvé](#154-ce-qui-est-prouvé) | [non essayé](#153-ce-qui-nest-pas-essayé) | [rejouer](#155-rejouer-la-vérification) |
+| [16](#16-lot-8--lapi-dans-un-conteneur-docker) | 8 | L'API en conteneur | Conteneurs et pile | [prouvé](#164-ce-qui-est-prouvé) | [non essayé](#163-ce-qui-nest-pas-essayé) | [rejouer](#165-rejouer-la-vérification) |
+| [17](#17-lot-9--la-ci-construit-limage-docker) | 9 | La CI construit l'image Docker | CI et qualité | [prouvé](#174-ce-qui-est-prouvé) | [non essayé](#173-ce-qui-nest-pas-essayé) | [rejouer](#175-rejouer-la-vérification) |
+| [18](#18-lot-10a--le-pseudo-annuaire-keycloak-dans-docker-et-sous-windows) | 10a | Keycloak, dans Docker et sous Windows | Identité et rôles | [prouvé](#184-ce-qui-est-prouvé) | [non essayé](#183-ce-qui-nest-pas-essayé) | [rejouer](#185-rejouer-la-vérification) |
+| [19](#19-lot-10b--lapi-vérifie-les-jetons-de-keycloak-et-applique-les-rôles) | 10b | L'API vérifie les jetons et applique les rôles | Identité et rôles | [prouvé](#194-ce-qui-est-prouvé) | [non essayé](#193-ce-qui-nest-pas-essayé) | [rejouer](#195-rejouer-la-vérification) |
+| [20](#20-lot-10c--la-connexion-dans-linterface-web) | 10c | La connexion dans l'interface web | Identité et rôles | [prouvé](#204-ce-qui-est-prouvé) | [non essayé](#203-ce-qui-nest-pas-essayé) | [rejouer](#205-rejouer-la-vérification) |
+| [21](#21-lot-11--lauteur-de-chaque-mouvement) | 11 | L'auteur de chaque mouvement | API et règles métier | [prouvé](#214-ce-qui-est-prouvé) | [non essayé](#213-ce-qui-nest-pas-essayé) | [rejouer](#215-rejouer-la-vérification) |
+| [22](#22-lot-12a--la-correction-des-mouvements) | 12a | La correction des mouvements | API et règles métier | [prouvé](#224-ce-qui-est-prouvé) | [non essayé](#223-ce-qui-nest-pas-essayé) | [rejouer](#225-rejouer-la-vérification) |
+| [23](#23-lot-12b--la-correction-de-la-fiche-du-lot) | 12b | La correction de la fiche du lot | API et règles métier | [prouvé](#234-ce-qui-est-prouvé) | [non essayé](#233-ce-qui-nest-pas-essayé) | [rejouer](#235-rejouer-la-vérification) |
+| [24](#24-lot-12c--lheure-des-mouvements) | 12c | L'heure des mouvements | API et règles métier | [prouvé](#244-ce-qui-est-prouvé) | [non essayé](#243-ce-qui-nest-pas-essayé) | [rejouer](#245-rejouer-la-vérification) |
+| [25](#25-lot-13a--la-base-de-recette-et-ses-outils) | 13a | La base de recette et ses outils | Recette | [prouvé](#254-ce-qui-est-prouvé) | [non essayé](#253-ce-qui-nest-pas-essayé) | [rejouer](#255-rejouer-la-vérification) |
+| [26](#26-lot-13b--les-scénarios-de-la-recette) | 13b | Les scénarios de la recette | Recette | [prouvé](#264-ce-qui-est-prouvé) | [non essayé](#263-ce-qui-nest-pas-essayé) | [rejouer](#265-rejouer-la-vérification) |
+| [27](#27-lot-14--la-pile-de-démonstration-docker-compose) | 14 | La pile de démonstration Docker Compose | Conteneurs et pile | [prouvé](#274-ce-qui-est-prouvé) | [non essayé](#273-ce-qui-nest-pas-essayé) | [rejouer](#275-rejouer-la-vérification) |
+| [28](#28-lot-15--hygiène-du-dépôt-et-de-la-chaîne-dapprovisionnement) | 15 | Hygiène du dépôt et chaîne d'approvisionnement | CI et qualité | [prouvé](#284-ce-qui-est-prouvé) | [non essayé](#283-ce-qui-nest-pas-essayé) | [rejouer](#285-rejouer-la-vérification) |
+| [29](#29-lot-16a--un-compte-limité-pour-lapi) | 16a | Un compte limité pour l'API | Droits d'accès et audit | [prouvé](#294-ce-qui-est-prouvé) | [non essayé](#293-ce-qui-nest-pas-essayé) | [rejouer](#295-rejouer-la-vérification) |
+| [30](#30-lot-16b--laudit-sql-server) | 16b | L'audit SQL Server | Droits d'accès et audit | [prouvé](#304-ce-qui-est-prouvé) | [non essayé](#303-ce-qui-nest-pas-essayé) | [rejouer](#305-rejouer-la-vérification) |
+| [31](#31-lot-17a--la-recette-automatisée-partie-api) | 17a | La recette automatisée (partie API) | Recette | [prouvé](#314-ce-qui-est-prouvé) | [non essayé](#313-ce-qui-nest-pas-essayé) | [rejouer](#315-rejouer-la-vérification) |
+| [32](#32-lot-17b--qualité-du-code-et-ci-reproductible) | 17b | Qualité du code et CI reproductible | CI et qualité | [prouvé](#324-ce-qui-est-prouvé) | [non essayé](#323-ce-qui-nest-pas-essayé) | [rejouer](#325-rejouer-la-vérification) |
 
 Rappel : les numéros 2 à 5 ne sont plus utilisés ; le lot 1 est regroupé en section 1.
 
