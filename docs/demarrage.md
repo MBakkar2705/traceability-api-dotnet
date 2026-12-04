@@ -153,5 +153,5 @@ L'interface appelle l'API sur `https://localhost:7080` ; la variable `VITE_API_U
 
 - Les essais à la main : [recette.md](recette.md) et ses outils [recette-outils.ps1](recette-outils.ps1).
 - Ce qui a été exécuté et observé : [verification.md](verification.md).
-- La CI et ses contrôles : `docs/ci.md`.
-- Les décisions de conception : `docs/adr/README.md`.
+- La CI et ses contrôles : [ci.md](ci.md).
+- Les décisions de conception : [adr/README.md](adr/README.md).
