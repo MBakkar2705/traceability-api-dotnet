@@ -93,7 +93,7 @@ Des intentions, pas des promesses. Détail : [docs/pistes.md](docs/pistes.md).
 - **Tests** : des tests d'interface avec un vrai navigateur et un essai sur téléphone ; les 118 scénarios de recette restants.
 - **Données saisies** : les espaces au début ou à la fin des textes ne sont pas retirés (décision du lot 12b) ; les anciennes données hors ordre.
 - **Versions et plateformes** : React Router 8, l'écart de Node entre la CI et l'image `web`, la pile de démonstration sur un Mac à puce Apple.
-- **Journal de l'API** : un appel annulé par le navigateur est écrit comme une erreur grave.
+- **Journal et santé de l'API** : un appel annulé par le navigateur est écrit comme une erreur grave ; pas de point de santé.
 
 ## Documentation
 

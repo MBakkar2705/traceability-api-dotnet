@@ -31,6 +31,7 @@ Ce sont des intentions, pas des promesses : rien de ce qui suit n'est planifié.
 - **L'écart de Node entre la CI et l'image `web`.** La tâche `frontend` de la CI joue les tests de l'interface sous Node 22 (réglé à la main dans `ci.yml`), alors que `web/Dockerfile` est passé à Node 26 avec une mise à jour de Dependabot ([ci.md](ci.md#8-mises-à-jour-de-dependabot-fusionnées)). Trois solutions : aligner l'image sur Node 22, passer `ci.yml` et [demarrage.md](demarrage.md) à Node 26, ou tester sur les deux versions.
 - **La pile de démonstration sur un Mac à puce Apple.** L'image de SQL Server 2025 n'existe qu'en AMD64 ; il faudrait l'émulation. Non essayée, et la CI (machines AMD64) ne la couvre pas.
 
-## 6. Journal de l'API
+## 6. Journal et santé de l'API
 
 - **Un appel annulé par le navigateur** est écrit comme une erreur grave dans le journal de l'API (observé au lot 4a, rien n'a été changé : [verification.md, section 11.3](verification.md#113-ce-qui-nest-pas-essayé) et [verification.md, section 12.3](verification.md#123-ce-qui-nest-pas-essayé)).
+- **Un point de santé** : une route comme `/health`, que Docker ou un outil de surveillance appellerait pour savoir si l'API répond. Il n'y en a pas, et dans `compose.yaml` seul `sql` a un contrôle de santé.
