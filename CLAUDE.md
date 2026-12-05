@@ -72,4 +72,4 @@ Scripts SQL numérotés dans `database/`, exécutés par Mohamed dans SSMS.
 
 ## Langues
 Docs en français. Code, noms SQL, commits et erreurs d'API en anglais. Chat en français.
-Docs : ton de projet, impersonnel (ni « l'auteur », ni « mon »), sans style de rapport d'audit : pas d'heure ni de « sur capture » dans les lignes de résultat, les dates des essais vont dans l'en-tête de la section. Cela s'applique aux nouvelles sections ; les anciennes gardent leur formulation d'origine.
+Docs : ton de projet, impersonnel (ni « l'auteur », ni « mon »), sans style de rapport d'audit : pas d'heure ni de « sur capture » dans les lignes de résultat, les dates des essais vont dans l'en-tête de la section. Cela s'applique aux nouvelles sections ; les anciennes gardent leur formulation d'origine. Exception voulue : la phrase du README sur la supervision du projet, écrite à la première personne (« ma supervision »).
