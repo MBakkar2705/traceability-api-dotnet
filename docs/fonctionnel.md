@@ -25,7 +25,7 @@ Inclus :
 - Une interface web en React : lecture, écriture et correction.
 - La correction des mouvements et de la fiche d'un lot par un rôle de supervision (voir section 5, règles 8 et 11).
 
-Ce qui est hors périmètre, et ce qui reste à faire ou à prendre en compte, est dans le [README](../README.md), section « Hors périmètre et suite ».
+Ce qui est hors périmètre est dans le [README](../README.md), section « Hors périmètre et pistes d'évolution » ; les pistes d'évolution sont détaillées dans [pistes.md](pistes.md).
 
 ## 3. Ce qu'on trace
 

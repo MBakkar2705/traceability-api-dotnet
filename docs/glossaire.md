@@ -234,7 +234,13 @@ Les termes techniques du projet, expliqués simplement, avec l'exemple de ce pro
 
 **Pull request (PR) et brouillon** : une demande de fusionner une branche dans une autre (ici dans `main`). GitHub y montre les changements et lance la CI. Une pull request en brouillon (« draft ») signale qu'elle n'est pas prête : GitHub refuse de la fusionner. Ici : une branche et une pull request par lot (la n° 12 pour le lot 6).
 
-**Conteneur et conteneur de service** : un conteneur est un petit environnement isolé, démarré à partir d'une image (un programme et tout ce dont il a besoin) ; il disparaît à la fin sans rien laisser sur la machine. Un conteneur de service est un conteneur que GitHub démarre à côté de la tâche. Ici : SQL Server 2025 (`mcr.microsoft.com/mssql/server:2025-latest`) ; il est neuf à chaque exécution, donc la base `TraceabilityTest` est reconstruite par les scripts à chaque fois.
+**Conteneur et conteneur de service** : un conteneur est un petit environnement isolé, démarré à partir d'une image (un programme et tout ce dont il a besoin) ; il disparaît à la fin sans rien laisser sur la machine. Un conteneur de service est un conteneur que GitHub démarre à côté de la tâche. Ici : SQL Server 2025 (`mcr.microsoft.com/mssql/server`, version fixée depuis le lot 15) ; il est neuf à chaque exécution, donc la base `TraceabilityTest` est reconstruite par les scripts à chaque fois.
+
+**Docker Compose et pile** : Docker Compose lance plusieurs conteneurs ensemble à partir d'un seul fichier ; la pile est cet ensemble de conteneurs. Ici : `compose.yaml` décrit 6 services (`sql`, `db-init`, `keycloak`, `keycloak-init`, `api` et `web`) et `docker compose up -d` les démarre. `db-init` et `keycloak-init` sont des conteneurs d'initialisation : ils préparent la base et Keycloak, puis s'arrêtent (`Exited (0)`).
+
+**Volume (Docker)** : un espace de stockage que Docker garde même quand le conteneur est supprimé. Sans volume, ce qu'un conteneur a écrit disparaît avec lui. Ici : la pile n'en a aucun, donc `docker compose down` efface la base, les comptes et ce qui a été saisi. Les scripts SQL et le fichier du realm sont seulement montés dans les conteneurs, en lecture seule (`:ro`).
+
+**Contrôle de santé (healthcheck)** : une commande que Docker relance à intervalles réguliers dans un conteneur pour savoir si le service répond ; l'état devient « healthy » quand elle réussit. Ici : SQL Server est testé par un `SELECT 1` toutes les 5 secondes, et `db-init` attend qu'il soit « healthy » avant de lancer les scripts. À ne pas confondre avec le point de santé d'une API (une route comme `/health`, que l'application expose elle-même).
 
 **Secret de dépôt** : une valeur confidentielle enregistrée dans les réglages de GitHub. La CI peut la lire, mais elle n'est ni dans le code ni visible dans les journaux (GitHub l'affiche `***`). Ici : `MSSQL_SA_PASSWORD`.
 
