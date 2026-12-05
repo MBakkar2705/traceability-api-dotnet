@@ -39,7 +39,7 @@ Positives :
 À prendre en compte :
 
 - **Les fichiers suivent les versions.** Chaque changement de version d'un paquet modifie un à cinq fichiers de verrouillage, à commiter avec lui.
-- **Dependabot.** La première pull request NuGet de Dependabot montrera si les fichiers y sont mis à jour : sinon la CI échoue en `NU1004`, et le remède est connu ([section 32.3](../verification.md)).
+- **Dependabot.** Sur ses pull requests NuGet, il ne met à jour que le fichier du projet qui contient le paquet : la CI échoue en `NU1004`. Le remède se fait sur la branche : `dotnet restore Traceability.slnx --force-evaluate`, commit, push ([verification.md](../verification.md), section 33).
 - **Le verrouillage ne joue que sur une machine propre.** Quand `obj/` existe, le restore se déclare « à jour » sans relire les fichiers (T7) : c'est le cas du runner de la CI, pas d'un PC.
 - **Un `Directory.Build.props` invalide ne se voit pas dans `dotnet restore`.** Un commentaire XML contenant deux tirets a fait répondre « Restauration terminée » sans créer de fichier de verrouillage ; l'erreur n'apparaissait qu'avec `dotnet msbuild` (T4).
 - **Le contrôle des tests de la pile lit le texte de la console.** Si une version du SDK change ce texte, il échoue bruyamment plutôt qu'en silence.
@@ -49,3 +49,4 @@ Positives :
 
 - 2026-12-02 (lot 17b) : décisions prises pendant le lot, sur les commits `c874589`, `91096e4` et `50bfd58`. Constat et points non essayés : [verification.md](../verification.md), section 32.
 - 2026-12-02 (lot 17b, fusion) : fusionné par la pull request n° 58 (commit `fe3cde8`) ; CI de la pull request et de `main` vertes : [verification.md](../verification.md), section 32, T16 et T17.
+- 2026-12-05 (après `v1.0.0`) : constat sur les pull requests de Dependabot n° 67 et 68 : [verification.md](../verification.md), section 33.

@@ -79,19 +79,11 @@ Dependabot signale qu'il ne peut pas appliquer ce délai aux images de `mcr.micr
 
 ## 8. Mises à jour de Dependabot fusionnées
 
-| Date | Pull request | Mise à jour |
-|---|---|---|
-| 2026-11-27 | #42 | `node` 22.23.5-slim → 26.13.0-slim (`web/Dockerfile`) |
-| 2026-11-27 | #43 | Keycloak 26.6.2 → 26.8.2-3 (`compose.yaml`) |
-| 2026-11-27 | #44 | `oxlint` 1.89.0 → 1.94.0 |
-| 2026-11-27 | #45 | `vitest` 5.0.5 → 5.1.1 |
-| 2026-11-27 | #46 | `jsdom` 29.1.1 → 31.0.1 |
-| 2026-11-27 | #47 | `Microsoft.AspNetCore.Authentication.JwtBearer` 10.0.13 → 10.0.15 |
-| 2026-11-27 | #48 | `Microsoft.AspNetCore.OpenApi` 10.0.13 → 10.0.15 |
-| 2026-11-27 | #49 | `Microsoft.Data.SqlClient` 7.1.1 → 7.1.2 |
-| 2026-12-01 | #56 | `react-router` 7.18.4 → 7.18.5 |
+Les mises à jour de Dependabot déjà fusionnées sont listées par GitHub : [pull requests de Dependabot fusionnées](https://github.com/MBakkar2705/traceability-api-dotnet/pulls?q=is%3Apr+is%3Amerged+author%3Aapp%2Fdependabot).
 
 Keycloak 26.8.2-3 est la version que lance `compose.yaml` ; c'est aussi celle de la commande `docker run` de [Démarrage](demarrage.md#24-keycloak-dans-docker).
+
+Si la CI d'une pull request NuGet de Dependabot échoue en `NU1004`, Dependabot n'a mis à jour que le `packages.lock.json` du projet qui contient le paquet. Sur la branche : `dotnet restore Traceability.slnx --force-evaluate`, commit des fichiers modifiés, push. Détail : [Vérification](verification.md), section 33.
 
 ## 9. Voir et rejouer
 

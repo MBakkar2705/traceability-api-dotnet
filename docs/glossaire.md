@@ -108,7 +108,7 @@ Les termes techniques du projet, expliqués simplement, avec l'exemple de ce pro
 
 **Paquet NuGet et restauration** : NuGet est le registre de paquets de .NET, l'équivalent de npm. `dotnet add package` ajoute un paquet à un projet ; la restauration télécharge les paquets dont un projet a besoin (comme `npm install`). Ici : `Microsoft.Data.SqlClient` 7.1.1.
 
-**Dépendance transitive** : un paquet que ton paquet tire avec lui, sans que tu l'aies demandé. Ici : `Microsoft.Data.SqlClient` tire `System.Security.Cryptography.Pkcs` 9.0.18, qui avait deux avis de sécurité (avertissements NU1902 et NU1903). Imposer la version 10.0.13 dans `Traceability.Data` les a fait disparaître.
+**Dépendance transitive** : un paquet que ton paquet tire avec lui, sans que tu l'aies demandé. Ici : `Microsoft.Data.SqlClient` tire `System.Security.Cryptography.Pkcs` 9.0.18, qui avait deux avis de sécurité (avertissements NU1902 et NU1903). Imposer une version plus récente de ce paquet dans `Traceability.Data` les a fait disparaître.
 
 **Fichier de verrouillage (`packages.lock.json`) et restauration verrouillée** : un fichier, à côté de chaque projet, qui note la version exacte de chaque paquet, direct ou transitif, et son empreinte. Sans lui, deux restaurations faites à des jours différents peuvent donner des versions différentes. Avec lui et le mode verrouillé, une restauration qui changerait le fichier échoue (erreur `NU1004`) au lieu de passer sans bruit. Ici (lot 17b) : 5 fichiers commités ; la CI et le `Dockerfile` restaurent en mode verrouillé ; sur le PC, un `dotnet restore` ordinaire réécrit le fichier après un changement de version, et la modification se commite avec ce changement.
 
@@ -204,7 +204,7 @@ Les termes techniques du projet, expliqués simplement, avec l'exemple de ce pro
 
 **Proxy de développement** : le serveur de développement relaie lui-même les appels de l'interface vers l'API, pour que le navigateur ne parle qu'à une origine. Ici : écarté, non essayé (voir ADR 0007).
 
-**Vite** : l'outil qui sert l'interface en développement (`npm run dev`, port 5173 fixé avec `strictPort`) et qui la construit (`npm run build`, dossier `dist/`). Ici : version 8.3.5.
+**Vite** : l'outil qui sert l'interface en développement (`npm run dev`, port 5173 fixé avec `strictPort`) et qui la construit (`npm run build`, dossier `dist/`).
 
 **Routeur (React Router)** : la bibliothèque qui associe une adresse à un écran. Ici : `/batches`, `/batches/:batchCode`, `/farms`, `/stations` et `/stations/:stationCode` ; les filtres et la page sont dans l'adresse (`?status=…&page=2`), donc F5 et la flèche « retour » gardent l'écran (observé).
 
