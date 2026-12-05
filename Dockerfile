@@ -21,7 +21,7 @@ RUN dotnet restore src/Traceability.Api/Traceability.Api.csproj --locked-mode
 COPY src/ src/
 RUN dotnet publish src/Traceability.Api/Traceability.Api.csproj -c Release -o /app/publish --no-restore
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0.15@sha256:aac50ceef10391e78a899e3d2ccd00bbafa2dcb56ccf4586cbccf00edb84fc21 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.15@sha256:446dbac5f41166b69462c29c109999b5bfc893993c4fe112cfe4a25e953272c5 AS final
 WORKDIR /app
 COPY --from=build /app/publish .
 
