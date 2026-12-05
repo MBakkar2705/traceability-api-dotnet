@@ -2623,7 +2623,7 @@ Ce que l'ADR ne dit pas :
 
 Chaque point dit ce qui n'est pas fait, pourquoi, et comment cela se traiterait en production.
 
-- **Dependabot et les fichiers de verrouillage.** Aucune pull request NuGet de Dependabot n'a été ouverte depuis le lot, et on ne peut pas la provoquer : on ne sait donc pas si Dependabot met à jour les fichiers. S'il ne le fait pas, la CI de sa pull request échoue en `NU1004` (T6, T14) : rien ne passe en silence, et le remède se fait sur la branche (`dotnet restore`, puis commit, T8). Constat à la première de ces pull requests. En production : une étape automatique qui régénère les fichiers sur les branches de Dependabot, ou une règle de revue qui l'exige.
+- **Dependabot et les fichiers de verrouillage.** Aucune pull request NuGet de Dependabot n'a été ouverte depuis le lot, et on ne peut pas la provoquer : on ne sait donc pas si Dependabot met à jour les fichiers. S'il ne le fait pas, la CI de sa pull request échoue en `NU1004` (T6, T14) : rien ne passe en silence, et le remède se fait sur la branche (`dotnet restore`, puis commit, T8). Constaté depuis, sur les pull requests n° 67 et 68 de Dependabot : section 33. En production : une étape automatique qui régénère les fichiers sur les branches de Dependabot, ou une règle de revue qui l'exige.
 - **Un paquet dont le contenu change sous le même numéro de version.** Les fichiers gardent l'empreinte de chaque paquet, mais un échec par empreinte n'est pas provoqué : il faudrait un faux dépôt de paquets. Ce que T6 et T14 montrent, c'est l'échec quand la version demandée change. En production : un miroir interne des paquets, géré par l'organisation, comme source unique de la CI.
 - **Le total unitaires + intégration, et un seuil.** Les deux séries se recouvrent (une même ligne peut être jouée par les deux) : les additionner la compterait deux fois, et les fusionner demande un outil de plus. Le tableau donne donc deux séries, sans seuil. En production : fusion des rapports, seuil sur le total, suivi à chaque pull request.
 - **Le cas « aucun test joué » en CI.** Il n'est essayé que sur des journaux écrits à la main, hors du dépôt (aucun test, total à 0, 18 réussis sur 20) : le contrôle y échoue dans les trois cas. En CI, seul le cas « un test sauté » est vu (T13). En production : une casse volontaire jouée à chaque modification de la tâche.
@@ -2684,3 +2684,20 @@ python .github/scripts/coverage-summary.py "$env:TEMP\cov"
 Les tests d'intégration demandent l'API arrêtée et `ConnectionStrings__Test`.
 
 Dans GitHub : Actions, l'exécution voulue. Le tableau de couverture est dans le résumé du run, bloc « backend summary ». Le contrôle des tests sautés est l'étape « Check that no stack test was skipped » de la tâche `stack`.
+
+## 33. Suivi de Dependabot après `v1.0.0`
+
+Écrit le 2026-12-05, sur les pull requests n° 60 à 68 de Dependabot, d'après leurs pages GitHub et les commandes lancées sur leurs branches.
+
+### 33.1 Liste de contrôle
+
+| N° | Point | Résultat |
+|---|---|---|
+| U1 | Passage de Dependabot | Neuf pull requests (n° 60 à 68). Les n° 60 à 65 sont vertes et fusionnées sans retouche. Les trois pull requests NuGet (n° 66, 67 et 68) sont en échec. |
+| U2 | N° 68 (`System.Security.Cryptography.Pkcs` 10.0.13 vers 11.0.0, dans `Traceability.Data`) et n° 67 (`Swashbuckle.AspNetCore.SwaggerUI` 10.3.1 vers 11.0.1, dans `Traceability.Api`) | Dependabot met à jour le `packages.lock.json` du projet qui contient le paquet, pas ceux des projets qui en dépendent. La CI échoue en `NU1004`. |
+| U3 | Remède sur les n° 68 et 67 | Sur la branche : `dotnet restore Traceability.slnx --force-evaluate`, commit des fichiers réécrits, push. 12 vérifications vertes, puis fusion. N° 68 : commit `32e9c30`, fusion `0789878`. N° 67 : commit `9e16f5c`, fusion `f8970b6`, puis CI n° 222 et CodeQL n° 43 verts sur `main`. |
+| U4 | N° 66 (`Microsoft.Data.SqlClient` 7.1.2 vers 8.0.0 et `System.Security.Cryptography.Pkcs` 10.0.13 vers 10.0.15) | Fermée par Dependabot : « Looks like these dependencies are no longer updatable, so this is no longer needed. » |
+
+### 33.2 Ce qui est prouvé
+
+- Le remède fait passer au vert la CI d'une pull request NuGet de Dependabot qui échoue en `NU1004` (U3).
