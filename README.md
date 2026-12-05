@@ -43,7 +43,7 @@ Seul Docker est nécessaire (Docker Desktop sous Windows). C'est une **démonstr
 4. Ouvrir `http://localhost:5173` et se connecter avec `reader-test`, `writer-test`, `supervisor-test` ou `auditor-test` et le mot de passe `DEMO_USER_PASSWORD`. Vingt lots de démonstration sont déjà là.
 5. Tout effacer : `docker compose down` (la base, les comptes et ce qui a été saisi disparaissent).
 
-Essayée sous Windows avec Docker Desktop ; la CI la démarre aussi sous Linux. Les adresses, l'audit, le chemin « à la main » (scripts SQL, API, interface) et les incidents connus : [docs/demarrage.md](docs/demarrage.md).
+Essayée sous Windows avec Docker Desktop ; la CI la démarre aussi sous Linux. Les adresses, l'audit et le chemin « à la main » (scripts SQL, API, interface) : [docs/demarrage.md](docs/demarrage.md).
 
 ## Ce qui est démontré
 
@@ -98,7 +98,7 @@ Des intentions, pas des promesses : [docs/pistes.md](docs/pistes.md).
 - [Cahier de recette](docs/recette.md) : les scénarios rejouables sur la base `TraceabilityAcceptance`, avec les outils PowerShell de [docs/recette-outils.ps1](docs/recette-outils.ps1).
 - [Mesures](docs/mesures.md) : hypothèses, mesures avant et après chaque index, décisions.
 - [Glossaire](docs/glossaire.md) : les termes techniques expliqués simplement.
-- [Démarrage](docs/demarrage.md) : les adresses, l'audit, le chemin « à la main » et les incidents connus.
+- [Démarrage](docs/demarrage.md) : les adresses, l'audit et le chemin « à la main ».
 - [Intégration continue](docs/ci.md) : les quatre tâches, les secrets, Dependabot et CodeQL.
 - [Index des ADR](docs/adr/README.md) : les décisions de conception.
 - [Historique](docs/historique.md) : comment le projet a été construit, lot par lot.
