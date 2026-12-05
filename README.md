@@ -16,6 +16,10 @@ Ce projet est réalisé avec l'assistance de Claude (Anthropic), sous ma supervi
 - **12 règles métier** (ordre des étapes, quantité qui ne monte pas, heure cohérente, etc.), appliquées par des procédures stockées SQL Server : [docs/fonctionnel.md](docs/fonctionnel.md).
 - **Un journal qui ne se modifie jamais** : un mouvement ne se change pas, il se corrige par une ligne de plus. Le compte SQL de l'API n'a pas le droit de modifier le journal, et un audit enregistre les actes de l'administrateur du serveur.
 
+Ci-dessous, un aperçu de l'interface web sur la page « Lots », avec le compte `writer-test`.
+
+![Liste des lots dans l'interface web, connecté en tant que writer-test](docs/images/interface-lots.png)
+
 ## Architecture
 
 ```mermaid
