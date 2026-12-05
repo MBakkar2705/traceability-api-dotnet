@@ -21,7 +21,7 @@ Cette pile est une démonstration locale, pas un modèle de production : l'API s
    - `DEMO_USER_PASSWORD` : mot de passe commun des quatre comptes de démonstration.
 
    Si `.env` existe déjà, y ajouter `API_DB_PASSWORD` : `docker compose` refuse de démarrer sans elle. Un mot de passe ne se met jamais dans `.env.example`, dans un message ni dans un commit.
-3. **Lancer la pile** : `docker compose up -d`. Le premier lancement construit les images de l'API et de l'interface, puis attend Keycloak : environ 6 minutes de construction et 1 minute et demie à 3 minutes d'attente de Keycloak sur le PC de l'auteur. Les lancements suivants attendent environ 3 minutes, le temps que les comptes soient revérifiés. `docker compose ps -a` montre l'avancement : la pile est prête quand `api` et `web` sont `Up` et que `db-init` et `keycloak-init` sont `Exited (0)`.
+3. **Lancer la pile** : `docker compose up -d`. Le premier lancement construit les images de l'API et de l'interface, puis attend Keycloak : environ 6 minutes de construction et 1 minute et demie à 3 minutes d'attente de Keycloak lors des essais sous Windows avec Docker Desktop. Les lancements suivants attendent environ 3 minutes, le temps que les comptes soient revérifiés. `docker compose ps -a` montre l'avancement : la pile est prête quand `api` et `web` sont `Up` et que `db-init` et `keycloak-init` sont `Exited (0)`.
 4. **Ouvrir** `http://localhost:5173` et se connecter avec `reader-test`, `writer-test`, `supervisor-test` ou `auditor-test` et le mot de passe `DEMO_USER_PASSWORD`. Les 20 lots de démonstration sont déjà là, dont certains corrigés.
 5. **Tout effacer** : `docker compose down`. Il n'y a pas de volume : la base, les comptes et ce qui a été saisi disparaissent, et le lancement suivant repart des 20 lots.
 6. **Lire l'audit** (lot 16b) :
@@ -39,7 +39,7 @@ Cette pile est une démonstration locale, pas un modèle de production : l'API s
 | Console de Keycloak | `http://localhost:8180` | `admin` |
 | SQL Server | `localhost,14330` | `sa` (administrateur ; l'API utilise `traceability_api`) |
 
-L'API est publiée sur le port 8081 et non 8080, souvent déjà pris (sur le PC de l'auteur, par un serveur Apache). Tous les ports sont liés à `127.0.0.1` : rien n'est joignable depuis un autre ordinateur. Les quatre comptes gardent les noms utilisés par les outils de la recette ([recette-outils.ps1](recette-outils.ps1)). Ce qui est essayé et ce qui ne l'est pas : [verification.md](verification.md), section [27](verification.md#27-lot-14--la-pile-de-démonstration-docker-compose). Depuis le lot 17a, la CI démarre cette même pile sur un runner Linux (`ubuntu-24.04`, AMD64) avec des mots de passe jetables (section 31).
+L'API est publiée sur le port 8081 et non 8080, souvent déjà pris (lors des essais, par un serveur Apache). Tous les ports sont liés à `127.0.0.1` : rien n'est joignable depuis un autre ordinateur. Les quatre comptes gardent les noms utilisés par les outils de la recette ([recette-outils.ps1](recette-outils.ps1)). Ce qui est essayé et ce qui ne l'est pas : [verification.md](verification.md), section [27](verification.md#27-lot-14--la-pile-de-démonstration-docker-compose). Depuis le lot 17a, la CI démarre cette même pile sur un runner Linux (`ubuntu-24.04`, AMD64) avec des mots de passe jetables (section 31).
 
 ## 2. Poste de développement : sans conteneur pour l'application
 
